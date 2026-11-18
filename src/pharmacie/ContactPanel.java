@@ -39,7 +39,7 @@ public class ContactPanel extends JPanel implements Refreshable {
         });
         JScrollPane scroll=new JScrollPane(table);scroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));
         scroll.getViewport().setBackground(Theme.WHITE);add(scroll,BorderLayout.CENTER);
-        JLabel foot=Theme.label("Mode démonstration : les données ne sont pas encore enregistrées dans MySQL.",12,false);
+        JLabel foot=Theme.label("Enregistrement des données dans MySQL.",12,false);
         foot.setForeground(Theme.MUTED);add(foot,BorderLayout.SOUTH);
         add.addActionListener(e->editContact(null));
         edit.addActionListener(e->{Row r=selected();if(r!=null)editContact(r);});

@@ -24,11 +24,11 @@ public class MainFrame extends JFrame {
             b.addActionListener(e->showPage(text));menu.put(text,b);nav.add(b);
         }
         JPanel navWrap=Theme.panel(new BorderLayout(),Theme.WHITE,0);navWrap.add(nav,BorderLayout.NORTH);side.add(navWrap,BorderLayout.CENTER);
-        JButton logout=Theme.button("Déconnexion",false);logout.addActionListener(e->{dispose();new LoginFrame().setVisible(true);});
+        JButton logout=Theme.button("Déconnexion",false);logout.addActionListener(e->{Session.clear();dispose();new LoginFrame().setVisible(true);});
         JPanel bottom=Theme.panel(new BorderLayout(),Theme.WHITE,15);bottom.add(logout);side.add(bottom,BorderLayout.SOUTH);
         JPanel content=Theme.panel(new BorderLayout(0,22),Theme.BG,28);root.add(content,BorderLayout.CENTER);
         JPanel top=Theme.panel(new BorderLayout(),Theme.BG,0);top.add(header,BorderLayout.WEST);
-        JLabel account=Theme.label("Administrateur  •  Démo",13,false);account.setForeground(Theme.MUTED);top.add(account,BorderLayout.EAST);content.add(top,BorderLayout.NORTH);
+        JLabel account=Theme.label(Session.login()+"  •  "+Session.role(),13,false);account.setForeground(Theme.MUTED);top.add(account,BorderLayout.EAST);content.add(top,BorderLayout.NORTH);
         pages.setBackground(Theme.BG);
         pages.add(new DashboardPanel(),"Tableau de bord");pages.add(new MedicinePanel(),"Médicaments");
         pages.add(new ContactPanel(false),"Clients");

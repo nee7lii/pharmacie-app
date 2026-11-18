@@ -25,10 +25,14 @@ public class LoginFrame extends JFrame {
         right.add(form);
         getRootPane().setDefaultButton(go);
         go.addActionListener(e -> {
-            // Demo only: never use hardcoded credentials in a real production app.
-            if (login.getText().trim().equals("admin") && new String(pwd.getPassword()).equals("admin123")) {
-                dispose(); new MainFrame().setVisible(true);
-            } else JOptionPane.showMessageDialog(this,"Identifiant ou mot de passe incorrect.","Connexion refusée",JOptionPane.WARNING_MESSAGE);
+            char[] secret=pwd.getPassword();
+            try {
+                if (UserDAO.authenticate(login.getText().trim(), secret)) {
+                    dispose(); new MainFrame().setVisible(true);
+                } else JOptionPane.showMessageDialog(this,"Identifiant ou mot de passe incorrect.","Connexion refusée",JOptionPane.WARNING_MESSAGE);
+            } catch(DataError ex) {
+                JOptionPane.showMessageDialog(this,ex.getMessage(),"Erreur de connexion MySQL",JOptionPane.ERROR_MESSAGE);
+            } finally {java.util.Arrays.fill(secret,'\0');pwd.setText("");}
         });
     }
 }

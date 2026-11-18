@@ -1,20 +1,26 @@
 package pharmacie;
-
+import java.sql.*;
 import java.util.*;
-
-/** Stockage temporaire en mémoire : sera remplacé par un DAO JDBC. */
 public final class FournisseurStore {
-    private static final List<Fournisseur> ITEMS=new ArrayList<>();
-    private static int nextId=3;
-    static {
-        ITEMS.add(new Fournisseur(1,"Distrib Pharma","0524001122","contact@distrib.example","Marrakech"));
-        ITEMS.add(new Fournisseur(2,"Medisud","0522003344","info@medisud.example","Casablanca"));
+    private FournisseurStore(){}
+    public static List<Fournisseur> all(){
+        List<Fournisseur> list=new ArrayList<>();
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement("SELECT id_fournisseur,nom_fournisseur,telephone_fournisseur,email_fournisseur,adresse_fournisseur FROM fournisseur ORDER BY id_fournisseur");ResultSet rs=ps.executeQuery()){
+            while(rs.next())list.add(new Fournisseur(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5)));
+            return list;
+        }catch(SQLException ex){throw DataError.sql(ex);}
     }
-    private FournisseurStore() {}
-    public static synchronized List<Fournisseur> all(){return new ArrayList<>(ITEMS);}
-    public static synchronized void add(String nom,String tel,String email,String adresse){ITEMS.add(new Fournisseur(nextId++,nom,tel,email,adresse));}
-    public static synchronized void update(int id,String nom,String tel,String email,String adresse){
-        for(Fournisseur f:ITEMS)if(f.id==id){f.nom=nom;f.telephone=tel;f.email=email;f.adresse=adresse;return;}
+    public static void add(String nom,String tel,String email,String adresse){write(null,nom,tel,email,adresse);}
+    public static void update(int id,String nom,String tel,String email,String adresse){write(id,nom,tel,email,adresse);}
+    private static void write(Integer id,String nom,String tel,String email,String address){
+        String sql=id==null?"INSERT INTO fournisseur(nom_fournisseur,telephone_fournisseur,email_fournisseur,adresse_fournisseur) VALUES(?,?,?,?)":"UPDATE fournisseur SET nom_fournisseur=?,telephone_fournisseur=?,email_fournisseur=?,adresse_fournisseur=? WHERE id_fournisseur=?";
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement(sql)){
+            ps.setString(1,nom);ps.setString(2,tel);ps.setString(3,email);ps.setString(4,address);if(id!=null)ps.setInt(5,id);ps.executeUpdate();
+        }catch(SQLException ex){throw DataError.sql(ex);}
     }
-    public static synchronized void delete(int id){ITEMS.removeIf(f->f.id==id);}
+    public static void delete(int id){
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement("DELETE FROM fournisseur WHERE id_fournisseur=?")){
+            ps.setInt(1,id);ps.executeUpdate();
+        }catch(SQLException ex){throw DataError.sql(ex);}
+    }
 }
