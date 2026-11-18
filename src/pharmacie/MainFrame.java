@@ -34,7 +34,7 @@ public class MainFrame extends JFrame {
         pages.add(new ContactPanel(false),"Clients");
         pages.add(new ContactPanel(true),"Fournisseurs");
         pages.add(new SalePanel(),"Ventes");
-        pages.add(placeholder("Stock"),"Stock");
+        pages.add(new StockPanel(),"Stock");
         content.add(pages,BorderLayout.CENTER);showPage("Tableau de bord");
     }
     private JPanel placeholder(String title) {
