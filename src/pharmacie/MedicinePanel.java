@@ -33,7 +33,7 @@ public class MedicinePanel extends JPanel implements Refreshable {
         add(scroll,BorderLayout.CENTER);
         JLabel foot=Theme.label("Données de démonstration : les modifications sont perdues à la fermeture.",12,false);foot.setForeground(Theme.MUTED);add(foot,BorderLayout.SOUTH);
         add.addActionListener(e->editMedicine(null));edit.addActionListener(e->{Medicine m=selected();if(m!=null)editMedicine(m);});
-        delete.addActionListener(e->{Medicine m=selected();if(m!=null && JOptionPane.showConfirmDialog(this,"Supprimer "+m.name+" ?","Confirmation",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){MedicineStore.delete(m.id);refresh();}});
+        delete.addActionListener(e->{Medicine m=selected();if(m!=null && JOptionPane.showConfirmDialog(this,"Supprimer "+m.name+" ?","Confirmation",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){if(SaleStore.hasMedicine(m.id)){JOptionPane.showMessageDialog(this,"Ce médicament figure dans une vente : suppression refusée.");return;}MedicineStore.delete(m.id);refresh();}});
         search.addActionListener(e->refresh());refresh();
     }
     private Medicine selected(){int row=table.getSelectedRow();if(row<0){JOptionPane.showMessageDialog(this,"Sélectionnez un médicament.");return null;}

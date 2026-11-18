@@ -1,44 +1,57 @@
-# PharmaCare — Gestion d'une pharmacie (V2)
+# PharmaCare — Gestion d'une pharmacie (V3)
 
-Application de bureau **Java Swing** : prototype fonctionnel en mémoire, avant intégration MySQL/JDBC et validation du MLD MERISE.
+Prototype Java Swing autonome **sans MySQL**. La version V3 ajoute le module de **ventes**, sur la base de V2 (connexion de démonstration, tableau de bord, médicaments, clients et fournisseurs). Interface en français, couleurs `#006876` / `#F7F9FB`.
 
-## Démarrage sur macOS (VS Code)
+## Démarrer sur Mac
 
-Prérequis : JDK 17+ installé.
+Prérequis : Java JDK 17 ou plus récent (pas besoin de Maven ni de Git en ligne de commande).
 
 ```sh
 chmod +x run.sh
 ./run.sh
 ```
 
-Compte de démonstration : `admin` / `admin123` (**uniquement pour les tests locaux**).
+Compte local de démonstration : `admin` / `admin123`. **Ce n'est pas une authentification sécurisée.**
 
-## Modules disponibles
+## V3 — Gestion des ventes
 
-- **Connexion / déconnexion** : vérification locale de démonstration.
-- **Tableau de bord** : nombre de médicaments, clients et fournisseurs, alertes de stock faible.
-- **Médicaments** : afficher, rechercher, ajouter, modifier, supprimer ; contrôles sur prix et quantités.
-- **Clients** : afficher, rechercher par nom ou identifiant, ajouter, modifier, supprimer ; nom obligatoire, contrôle simple de l'e-mail.
-- **Fournisseurs** : mêmes opérations et validations que Clients.
-- **Ventes / Stock** : pages réservées pour les prochaines versions.
+- Sélection du **client** et d'un **médicament** existant.
+- Saisie de quantité, ajout au panier, suppression de ligne et panier vide.
+- Calcul automatique des sous-totaux et du montant total (en DH).
+- Contrôle du stock disponible, y compris les quantités déjà présentes dans le panier.
+- **Valider la vente** : toutes les quantités sont vérifiées avant tout changement ; puis l'historique est ajouté et le stock est décrémenté en mémoire.
+- **Historique des ventes** : numéro, date, client, montant ; sélection d'une vente pour consulter ses lignes.
+- Un médicament ou un client utilisé dans une vente ne peut plus être supprimé pendant la session.
 
-Les données de `MedicineStore`, `ClientStore` et `FournisseurStore` sont **temporaires** : elles sont réinitialisées à chaque redémarrage. Les noms et coordonnées des clients/fournisseurs sont **fictifs**. Il n'y a **pas encore** de base MySQL, JDBC, PreparedStatement ou authentification sécurisée. Les opérations de suppression ne vérifient pas encore les relations avec les ventes/approvisionnements.
+### Test manuel conseillé
 
-## Organisation du code
+1. Login `admin` / `admin123`, puis ouvrir **Ventes**.
+2. Ajouter 2 unités de Paracétamol et 1 unité d'Amoxicilline : total initial attendu **63,00 DH** (avec les données de départ, sans modification des prix).
+3. Valider ; consulter l'historique puis **Médicaments** : les stocks initiaux 45 et 5 passent à 43 et 4.
+4. Tenter une quantité supérieure au stock : le message de refus apparaît, sans vente enregistrée.
+5. Vérifier que les clients/médicaments liés à une vente ne peuvent plus être supprimés.
+6. Fermer et relancer l'application : les données reviennent à leur état initial (**comportement provisoire voulu**).
 
-- `Main` : point d'entrée.
-- `LoginFrame`, `MainFrame`, `DashboardPanel`, `MedicinePanel`, `ContactPanel` : interfaces Swing.
-- `Medicine`, `Client`, `Fournisseur` : modèles.
-- `MedicineStore`, `ClientStore`, `FournisseurStore` : persistance *provisoire* en mémoire.
-- `Theme` : couleurs et composants communs (`#006876`, `#F7F9FB`, blanc).
+## Structure
 
-`ContactPanel` réutilise un écran commun pour Clients et Fournisseurs. L'intégration SQL exigera l'introduction de DAO JDBC, l'alignement des champs avec le MLD et le remplacement des appels aux `*Store`.
+- `src/pharmacie/Sale.java` : modèles Vente et Ligne de vente, prix historique et total.
+- `src/pharmacie/SaleStore.java` : enregistrement provisoire en mémoire ; contrôles avant mise à jour du stock.
+- `src/pharmacie/SalePanel.java` : panier et historique, sans SQL dans les écrans.
+- `src/pharmacie/MedicineStore.java`, `ClientStore.java` : données fictives existantes.
+- `src/pharmacie/MainFrame.java` : navigation vers Ventes.
+- `run.sh` : compilation et lancement directs.
 
-## Mise à jour du dépôt GitHub existant
+## Limites / prochaine étape
 
-1. **Ne créez pas de nouveau dépôt.** Ouvrez le dépôt local `pharmacie-app` dans Finder (via GitHub Desktop).
-2. Décompressez cette V2, ouvrez `pharmacie-app-ui` et copiez **son contenu** dans `pharmacie-app` (fusionnez/remplacez les fichiers de V1).
-3. Vérifiez `./run.sh`, testez Clients et Fournisseurs.
-4. GitHub Desktop : `Commit to main` avec `V2 - clients et fournisseurs`, puis `Push origin`.
+- **Aucune connexion MySQL/JDBC/PreparedStatement** à ce stade. À la fermeture, ventes et changements de stock sont perdus.
+- Les vérifications de V3 simulent une vente atomique en mémoire ; la future version MySQL doit utiliser une **transaction JDBC avec `commit` et `rollback`** pour garantir la cohérence en cas d'erreur ou de concurrence.
+- Le module **Stock / Approvisionnement** reste à développer (V4).
+- Les noms de colonnes et clés étrangères devront être alignés avec le **MLD MERISE** du binôme.
+- V3 n'est pas la livraison finale exigée par le professeur.
 
-Ne publiez jamais de fichiers contenant des identifiants MySQL ou mots de passe. L'enseignant demande l'application complète, le code source, le SQL, les documents MERISE et un rapport : V2 n'est pas encore une livraison finale.
+## Mettre à jour le dépôt GitHub existant
+
+1. Décompresser cette archive et copier **le contenu** de `pharmacie-app-ui/` dans le dépôt local `pharmacie-app/` (fusionner les dossiers et remplacer les fichiers de même nom).
+2. Ouvrir `pharmacie-app` dans VS Code ; exécuter `./run.sh`.
+3. Tester le module Ventes, puis dans GitHub Desktop : **Commit to main** (`V3 - gestion des ventes`) et **Push origin**.
+4. Ne pas ajouter de mots de passe MySQL ni de fichiers de configuration secrets à GitHub.

@@ -33,7 +33,8 @@ public class MainFrame extends JFrame {
         pages.add(new DashboardPanel(),"Tableau de bord");pages.add(new MedicinePanel(),"Médicaments");
         pages.add(new ContactPanel(false),"Clients");
         pages.add(new ContactPanel(true),"Fournisseurs");
-        for(String label:new String[]{"Ventes","Stock"})pages.add(placeholder(label),label);
+        pages.add(new SalePanel(),"Ventes");
+        pages.add(placeholder("Stock"),"Stock");
         content.add(pages,BorderLayout.CENTER);showPage("Tableau de bord");
     }
     private JPanel placeholder(String title) {

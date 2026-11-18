@@ -46,6 +46,7 @@ public class ContactPanel extends JPanel implements Refreshable {
         delete.addActionListener(e->{
             Row r=selected();if(r==null)return;
             if(JOptionPane.showConfirmDialog(this,"Supprimer « "+r.nom+" » ?","Confirmer",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
+                if(!fournisseurs && SaleStore.hasClient(r.id)){JOptionPane.showMessageDialog(this,"Ce client figure dans une vente : suppression refusée.");return;}
                 if(fournisseurs)FournisseurStore.delete(r.id);else ClientStore.delete(r.id);
                 refresh();
             }
