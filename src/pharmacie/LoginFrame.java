@@ -28,9 +28,12 @@ public class LoginFrame extends JFrame {
             char[] secret=pwd.getPassword();
             try {
                 if (UserDAO.authenticate(login.getText().trim(), secret)) {
-                    dispose(); new MainFrame().setVisible(true);
+                    MainFrame main = new MainFrame();
+                    dispose();
+                    main.setVisible(true);
                 } else JOptionPane.showMessageDialog(this,"Identifiant ou mot de passe incorrect.","Connexion refusée",JOptionPane.WARNING_MESSAGE);
             } catch(DataError ex) {
+                Session.clear();
                 JOptionPane.showMessageDialog(this,ex.getMessage(),"Erreur de connexion MySQL",JOptionPane.ERROR_MESSAGE);
             } finally {java.util.Arrays.fill(secret,'\0');pwd.setText("");}
         });

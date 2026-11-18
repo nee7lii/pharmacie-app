@@ -1,7 +1,7 @@
 package pharmacie;
 import java.sql.*;
 import java.util.*;
-/** API historique de la V4 ; désormais chaque opération lit/écrit MySQL via JDBC. */
+/** Accès JDBC aux médicaments (CRUD). */
 public final class MedicineStore {
     private MedicineStore(){}
     public static List<Medicine> all(){

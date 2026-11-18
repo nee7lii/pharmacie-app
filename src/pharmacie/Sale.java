@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Vente et lignes conservées en mémoire pour la démonstration V3. */
+/** Modèle de vente : données chargées depuis MySQL ou panier temporaire. */
 public final class Sale {
     public static final class Line {
         public final int medicineId;

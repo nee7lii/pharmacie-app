@@ -2,35 +2,78 @@ package pharmacie;
 
 import javax.swing.*;
 import java.awt.*;
-import javax.swing.border.EmptyBorder;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.util.Locale;
 
+/** Les six indicateurs demandés par le cahier des charges. */
 public class DashboardPanel extends JPanel implements Refreshable {
-    private final JLabel count=Theme.label("0",30,true), low=Theme.label("0",30,true);
-    private final JLabel clients=Theme.label("0",30,true), fournisseurs=Theme.label("0",30,true);
-    private final JLabel lowList=Theme.label("",14,false);
+    private final JLabel count = Theme.label("0", 28, true);
+    private final JLabel clients = Theme.label("0", 28, true);
+    private final JLabel fournisseurs = Theme.label("0", 28, true);
+    private final JLabel ventes = Theme.label("0", 28, true);
+    private final JLabel chiffreAffaires = Theme.label("0,00 DH", 25, true);
+    private final JLabel low = Theme.label("0", 28, true);
+    private final JLabel lowList = Theme.label("", 14, false);
+
     public DashboardPanel() {
-        setLayout(new BorderLayout(0,22));setBackground(Theme.BG);
-        JPanel stats=new JPanel(new GridLayout(1,4,14,0));stats.setBackground(Theme.BG);
-        stats.add(card("Médicaments",count));stats.add(card("Stock faible",low));
-        stats.add(card("Clients",clients));stats.add(card("Fournisseurs",fournisseurs));
-        add(stats,BorderLayout.NORTH);
-        JPanel body=Theme.panel(new BorderLayout(0,15),Theme.WHITE,22);
-        body.add(Theme.label("Alertes de stock",19,true),BorderLayout.NORTH);
-        lowList.setVerticalAlignment(SwingConstants.TOP);body.add(lowList,BorderLayout.CENTER);
-        add(body,BorderLayout.CENTER);refresh();
+        setLayout(new BorderLayout(0, 18));
+        setBackground(Theme.BG);
+        JPanel stats = new JPanel(new GridLayout(2, 3, 14, 14));
+        stats.setBackground(Theme.BG);
+        stats.add(card("Médicaments", count));
+        stats.add(card("Clients", clients));
+        stats.add(card("Fournisseurs", fournisseurs));
+        stats.add(card("Ventes", ventes));
+        stats.add(card("Chiffre d'affaires", chiffreAffaires));
+        stats.add(card("Stock faible", low));
+        add(stats, BorderLayout.NORTH);
+
+        JPanel body = Theme.panel(new BorderLayout(0, 15), Theme.WHITE, 22);
+        body.add(Theme.label("Alertes de stock", 19, true), BorderLayout.NORTH);
+        lowList.setVerticalAlignment(SwingConstants.TOP);
+        JScrollPane alertScroll = new JScrollPane(lowList);
+        alertScroll.setBorder(null);
+        alertScroll.getViewport().setBackground(Theme.WHITE);
+        body.add(alertScroll, BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
+        refresh();
     }
-    private JPanel card(String name,JLabel value){
-        JPanel p=Theme.panel(new BorderLayout(0,12),Theme.WHITE,19);JLabel t=Theme.label(name,13,false);t.setForeground(Theme.MUTED);p.add(t,BorderLayout.NORTH);value.setForeground(Theme.PRIMARY);p.add(value,BorderLayout.CENTER);return p;
+
+    private JPanel card(String name, JLabel value) {
+        JPanel p = Theme.panel(new BorderLayout(0, 8), Theme.WHITE, 16);
+        JLabel title = Theme.label(name, 13, false);
+        title.setForeground(Theme.MUTED);
+        p.add(title, BorderLayout.NORTH);
+        value.setForeground(Theme.PRIMARY);
+        p.add(value, BorderLayout.CENTER);
+        return p;
     }
-    @Override public void refresh(){
-        java.util.List<Medicine> all=MedicineStore.all();count.setText(String.valueOf(all.size()));
-        long n=all.stream().filter(m->m.quantity<m.threshold).count();low.setText(String.valueOf(n));
-        clients.setText(String.valueOf(ClientStore.all().size()));
-        fournisseurs.setText(String.valueOf(FournisseurStore.all().size()));
-        StringBuilder s=new StringBuilder("<html><div style='line-height:180%'>");
-        for(Medicine m:all)if(m.quantity<m.threshold) s.append("&#9888; ").append(escape(m.name)).append(" — ").append(m.quantity).append(" unités<br>");
-        if(n==0)s.append("Aucune alerte pour le moment.");
-        s.append("</div></html>");lowList.setText(s.toString());
+
+    @Override public void refresh() {
+        // Charger d'abord : conserver l'affichage précédent si MySQL est indisponible.
+        DashboardDAO.Summary d = DashboardDAO.load();
+        count.setText(String.valueOf(d.medicines));
+        clients.setText(String.valueOf(d.clients));
+        fournisseurs.setText(String.valueOf(d.suppliers));
+        ventes.setText(String.valueOf(d.sales));
+        low.setText(String.valueOf(d.lowStock));
+        NumberFormat money = NumberFormat.getNumberInstance(Locale.FRANCE);
+        money.setMinimumFractionDigits(2);
+        money.setMaximumFractionDigits(2);
+        chiffreAffaires.setText(money.format(d.turnover == null ? BigDecimal.ZERO : d.turnover) + " DH");
+        StringBuilder text = new StringBuilder("<html><div style='line-height:180%'>");
+        for (DashboardDAO.Alert a : d.alerts) {
+            text.append("&#9888; ").append(escape(a.medicineName))
+                    .append(" — ").append(a.quantity)
+                    .append(" unités (seuil : ").append(a.threshold).append(")<br>");
+        }
+        if (d.alerts.isEmpty()) text.append("Aucune alerte pour le moment.");
+        text.append("</div></html>");
+        lowList.setText(text.toString());
     }
-    private String escape(String s){return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");}
+
+    private static String escape(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
 }

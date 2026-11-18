@@ -15,12 +15,12 @@ public final class FournisseurStore {
     private static void write(Integer id,String nom,String tel,String email,String address){
         String sql=id==null?"INSERT INTO fournisseur(nom_fournisseur,telephone_fournisseur,email_fournisseur,adresse_fournisseur) VALUES(?,?,?,?)":"UPDATE fournisseur SET nom_fournisseur=?,telephone_fournisseur=?,email_fournisseur=?,adresse_fournisseur=? WHERE id_fournisseur=?";
         try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement(sql)){
-            ps.setString(1,nom);ps.setString(2,tel);ps.setString(3,email);ps.setString(4,address);if(id!=null)ps.setInt(5,id);ps.executeUpdate();
+            ps.setString(1,nom);ps.setString(2,tel);ps.setString(3,email);ps.setString(4,address);if(id!=null)ps.setInt(5,id);if(ps.executeUpdate()!=1)throw new DataError("Fournisseur introuvable.");
         }catch(SQLException ex){throw DataError.sql(ex);}
     }
     public static void delete(int id){
         try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement("DELETE FROM fournisseur WHERE id_fournisseur=?")){
-            ps.setInt(1,id);ps.executeUpdate();
+            ps.setInt(1,id);if(ps.executeUpdate()!=1)throw new DataError("Fournisseur introuvable.");
         }catch(SQLException ex){throw DataError.sql(ex);}
     }
 }

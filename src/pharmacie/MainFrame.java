@@ -37,10 +37,6 @@ public class MainFrame extends JFrame {
         pages.add(new StockPanel(),"Stock");
         content.add(pages,BorderLayout.CENTER);showPage("Tableau de bord");
     }
-    private JPanel placeholder(String title) {
-        JPanel p=Theme.panel(new GridBagLayout(),Theme.WHITE,30);
-        JLabel l=Theme.label(title+" — à développer dans la prochaine étape",17,true);p.add(l);return p;
-    }
     private void showPage(String page) {
         header.setText(page);cards.show(pages,page);
         for(Map.Entry<String,JButton> e:menu.entrySet()){
@@ -48,7 +44,8 @@ public class MainFrame extends JFrame {
             e.getValue().setForeground(active?Theme.PRIMARY:Theme.MUTED);
         }
         // Refresh page content when selected.
-        for(Component component:pages.getComponents()) if(component.isVisible() && component instanceof Refreshable) ((Refreshable)component).refresh();
+        for(Component component:pages.getComponents()) if(component.isVisible() && component instanceof Refreshable)
+            UiErrors.run(this, () -> ((Refreshable)component).refresh());
     }
 }
 interface Refreshable {void refresh();}

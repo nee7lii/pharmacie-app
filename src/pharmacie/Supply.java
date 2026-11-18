@@ -2,7 +2,7 @@ package pharmacie;
 
 import java.time.LocalDateTime;
 
-/** Une réception de médicament depuis un fournisseur (simulation en mémoire). */
+/** Modèle d’une réception enregistrée en MySQL. */
 public final class Supply {
     public final int id, supplierId, medicineId, quantity;
     public final String supplierName, medicineName;

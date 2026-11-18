@@ -7,7 +7,7 @@ import java.awt.*;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** État des stocks, réception fournisseur et historique, sans base SQL pour V4. */
+/** État des stocks, réception fournisseur et historique JDBC/MySQL. */
 public final class StockPanel extends JPanel implements Refreshable {
     private final DefaultTableModel stockModel=new DefaultTableModel(
             new Object[]{"ID","Médicament","Quantité","Seuil minimal","État"},0){
@@ -31,7 +31,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         tabs.addTab("Nouvel approvisionnement",buildSupply());
         tabs.addTab("Historique des approvisionnements",buildHistory());
         add(tabs,BorderLayout.CENTER);
-        tabs.addChangeListener(e->refresh());
+        tabs.addChangeListener(e->UiErrors.run(this,this::refresh));
         refresh();
     }
 
@@ -39,7 +39,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         JPanel root=Theme.panel(new BorderLayout(0,15),Theme.BG,14);
         JPanel title=Theme.panel(new BorderLayout(),Theme.BG,0);
         title.add(Theme.label("Inventaire et alertes",19,true),BorderLayout.WEST);
-        JButton reload=Theme.button("Actualiser",false);reload.addActionListener(e->refresh());
+        JButton reload=Theme.button("Actualiser",false);reload.addActionListener(e->UiErrors.run(this,this::refresh));
         title.add(reload,BorderLayout.EAST);
         root.add(title,BorderLayout.NORTH);
         JTable table=table(stockModel);
@@ -76,7 +76,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         card.add(form,BorderLayout.CENTER);
         JPanel bottom=Theme.panel(new BorderLayout(0,14),Theme.WHITE,0);
         JButton save=Theme.button("+ Enregistrer l'approvisionnement",true);
-        save.addActionListener(e->saveSupply());
+        save.addActionListener(e->UiErrors.run(this,this::saveSupply));
         JPanel btn=Theme.panel(new FlowLayout(FlowLayout.LEFT,0,0),Theme.WHITE,0);btn.add(save);
         bottom.add(btn,BorderLayout.NORTH);
         feedback.setForeground(Theme.MUTED);bottom.add(feedback,BorderLayout.SOUTH);
@@ -90,7 +90,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         JPanel root=Theme.panel(new BorderLayout(0,14),Theme.BG,14);
         JPanel title=Theme.panel(new BorderLayout(),Theme.BG,0);
         title.add(Theme.label("Historique des réceptions",19,true),BorderLayout.WEST);
-        JButton reload=Theme.button("Actualiser l'historique",false);reload.addActionListener(e->refresh());
+        JButton reload=Theme.button("Actualiser l'historique",false);reload.addActionListener(e->UiErrors.run(this,this::refresh));
         title.add(reload,BorderLayout.EAST);root.add(title,BorderLayout.NORTH);
         root.add(new JScrollPane(table(historyModel)),BorderLayout.CENTER);
         return root;
@@ -107,23 +107,38 @@ public final class StockPanel extends JPanel implements Refreshable {
     private void saveSupply(){
         Option f=(Option)suppliers.getSelectedItem(),m=(Option)medicines.getSelectedItem();
         if(f==null || m==null){JOptionPane.showMessageDialog(this,"Ajoutez d'abord un fournisseur et un médicament.");return;}
-        try{
-            Supply s=SupplyStore.receive(f.id,m.id,(Integer)quantity.getValue(),Double.parseDouble(purchasePrice.getText().trim().replace(',','.')));
-            feedback.setText("Réception n°"+s.id+" enregistrée : stock "+s.stockBefore+" → "+s.stockAfter+" unités.");
-            JOptionPane.showMessageDialog(this,"Approvisionnement enregistré.\n"+s.medicineName+" : "+s.stockBefore+" → "+s.stockAfter+" unités.");
-            quantity.setValue(1);refresh();
-        }catch(IllegalArgumentException ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"Saisie incorrecte",JOptionPane.WARNING_MESSAGE);}
+        Supply result;
+        try {
+            double price = Double.parseDouble(purchasePrice.getText().trim().replace(',', '.'));
+            if (!Double.isFinite(price) || price < 0 || price > 99999999.99)
+                throw new IllegalArgumentException("Prix d'achat invalide.");
+            result = SupplyStore.receive(f.id, m.id, (Integer) quantity.getValue(), price);
+        } catch (DataError ex) {
+            UiErrors.show(this, ex);return;
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,"Vérifiez la quantité et le prix d'achat.","Saisie incorrecte",JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        // Le COMMIT est terminé : confirmer avant de rafraîchir l'écran.
+        feedback.setText("Réception n°"+result.id+" enregistrée : stock "+result.stockBefore+" → "+result.stockAfter+" unités.");
+        JOptionPane.showMessageDialog(this,"Approvisionnement enregistré.\n"+result.medicineName+" : "+result.stockBefore+" → "+result.stockAfter+" unités.");
+        quantity.setValue(1);
+        UiErrors.run(this, this::refresh);
     }
 
     @Override public void refresh(){
         int supplierId=selectedId(suppliers),medicineId=selectedId(medicines);
-        suppliers.removeAllItems();for(Fournisseur f:FournisseurStore.all())suppliers.addItem(new Option(f.id,f.nom));
-        medicines.removeAllItems();for(Medicine m:MedicineStore.all())medicines.addItem(new Option(m.id,m.name+" (stock : "+m.quantity+")"));
+        // Charger les données avant de modifier les tableaux et les listes déroulantes.
+        java.util.List<Fournisseur> supplierData = FournisseurStore.all();
+        java.util.List<Medicine> medicineData = MedicineStore.all();
+        java.util.List<Supply> historyData = SupplyStore.all();
+        suppliers.removeAllItems();for(Fournisseur f:supplierData)suppliers.addItem(new Option(f.id,f.nom));
+        medicines.removeAllItems();for(Medicine m:medicineData)medicines.addItem(new Option(m.id,m.name+" (stock : "+m.quantity+")"));
         restore(suppliers,supplierId);restore(medicines,medicineId);
         stockModel.setRowCount(0);
-        for(Medicine m:MedicineStore.all())stockModel.addRow(new Object[]{m.id,m.name,m.quantity,m.threshold,m.quantity<m.threshold?"FAIBLE":"OK"});
+        for(Medicine m:medicineData)stockModel.addRow(new Object[]{m.id,m.name,m.quantity,m.threshold,m.quantity<m.threshold?"FAIBLE":"OK"});
         historyModel.setRowCount(0);
-        for(Supply s:SupplyStore.all())historyModel.addRow(new Object[]{s.id,s.date.format(format),s.supplierName,s.medicineName,s.quantity});
+        for(Supply s:historyData)historyModel.addRow(new Object[]{s.id,s.date.format(format),s.supplierName,s.medicineName,s.quantity});
     }
     private int selectedId(JComboBox<Option> combo){Option o=(Option)combo.getSelectedItem();return o==null?-1:o.id;}
     private void restore(JComboBox<Option> combo,int id){for(int i=0;i<combo.getItemCount();i++)if(combo.getItemAt(i).id==id){combo.setSelectedIndex(i);return;}}
