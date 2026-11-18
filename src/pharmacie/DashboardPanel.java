@@ -17,7 +17,6 @@ public class DashboardPanel extends JPanel implements Refreshable {
         JPanel body=Theme.panel(new BorderLayout(0,15),Theme.WHITE,22);
         body.add(Theme.label("Alertes de stock",19,true),BorderLayout.NORTH);
         lowList.setVerticalAlignment(SwingConstants.TOP);body.add(lowList,BorderLayout.CENTER);
-        JLabel explanation=Theme.label("Données locales de démonstration • MySQL sera connecté après validation du MLD",12,false);explanation.setForeground(Theme.MUTED);body.add(explanation,BorderLayout.SOUTH);
         add(body,BorderLayout.CENTER);refresh();
     }
     private JPanel card(String name,JLabel value){
