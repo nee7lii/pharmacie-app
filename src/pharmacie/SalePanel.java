@@ -101,7 +101,7 @@ public final class SalePanel extends JPanel implements Refreshable {
         try{
             Sale sale=SaleStore.record(client.id,cart);
             cart.clear();renderCart();refresh();
-            JOptionPane.showMessageDialog(this,"Vente n°"+sale.id+" enregistrée. Montant : "+money(sale.total)+" DH.\nStock mis à jour (en mémoire).","Succès",JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this,"Vente n°"+sale.id+" enregistrée. Montant : "+money(sale.total)+" DH.\nStock mis à jour dans MySQL.","Succès",JOptionPane.INFORMATION_MESSAGE);
         }catch(IllegalArgumentException ex){warn(ex.getMessage());refresh();}
     }
     private void reloadHistory(){

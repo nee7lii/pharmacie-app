@@ -22,3 +22,16 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# PharmaCare - Configuration MySQL
+/db.properties
+
+# Fichiers generes par Java
+/out/
+
+# Fichiers macOS
+.DS_Store
+
+# Autoriser le driver JDBC du projet
+!/lib/
+!/lib/mysql-connector-j-26.10.0.jar

@@ -14,12 +14,13 @@ public final class StockPanel extends JPanel implements Refreshable {
         @Override public boolean isCellEditable(int row,int column){return false;}
     };
     private final DefaultTableModel historyModel=new DefaultTableModel(
-            new Object[]{"N°","Date","Fournisseur","Médicament","Quantité","Stock après"},0){
+            new Object[]{"N°","Date","Fournisseur","Médicament","Quantité"},0){
         @Override public boolean isCellEditable(int row,int column){return false;}
     };
     private final JComboBox<Option> suppliers=new JComboBox<>(), medicines=new JComboBox<>();
     private final JSpinner quantity=new JSpinner(new SpinnerNumberModel(1,1,1000000,1));
-    private final JLabel feedback=Theme.label("Les réceptions mettent le stock à jour immédiatement.",12,false);
+    private final JTextField purchasePrice=Theme.field(12);
+    private final JLabel feedback=Theme.label("Les réceptions mettent le stock à jour dans MySQL.",12,false);
     private final JTabbedPane tabs=new JTabbedPane();
     private final DateTimeFormatter format=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -70,6 +71,8 @@ public final class StockPanel extends JPanel implements Refreshable {
         c.gridx=1;c.weightx=1;form.add(medicines,c);
         c.gridx=0;c.gridy=2;c.weightx=0;form.add(Theme.label("Quantité reçue :",14,true),c);
         c.gridx=1;c.weightx=1;form.add(quantity,c);
+        c.gridx=0;c.gridy=3;c.weightx=0;form.add(Theme.label("Prix d'achat (DH) :",14,true),c);
+        c.gridx=1;c.weightx=1;purchasePrice.setText("0.00");form.add(purchasePrice,c);
         card.add(form,BorderLayout.CENTER);
         JPanel bottom=Theme.panel(new BorderLayout(0,14),Theme.WHITE,0);
         JButton save=Theme.button("+ Enregistrer l'approvisionnement",true);
@@ -105,7 +108,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         Option f=(Option)suppliers.getSelectedItem(),m=(Option)medicines.getSelectedItem();
         if(f==null || m==null){JOptionPane.showMessageDialog(this,"Ajoutez d'abord un fournisseur et un médicament.");return;}
         try{
-            Supply s=SupplyStore.receive(f.id,m.id,(Integer)quantity.getValue());
+            Supply s=SupplyStore.receive(f.id,m.id,(Integer)quantity.getValue(),Double.parseDouble(purchasePrice.getText().trim().replace(',','.')));
             feedback.setText("Réception n°"+s.id+" enregistrée : stock "+s.stockBefore+" → "+s.stockAfter+" unités.");
             JOptionPane.showMessageDialog(this,"Approvisionnement enregistré.\n"+s.medicineName+" : "+s.stockBefore+" → "+s.stockAfter+" unités.");
             quantity.setValue(1);refresh();
@@ -120,7 +123,7 @@ public final class StockPanel extends JPanel implements Refreshable {
         stockModel.setRowCount(0);
         for(Medicine m:MedicineStore.all())stockModel.addRow(new Object[]{m.id,m.name,m.quantity,m.threshold,m.quantity<m.threshold?"FAIBLE":"OK"});
         historyModel.setRowCount(0);
-        for(Supply s:SupplyStore.all())historyModel.addRow(new Object[]{s.id,s.date.format(format),s.supplierName,s.medicineName,s.quantity,s.stockAfter});
+        for(Supply s:SupplyStore.all())historyModel.addRow(new Object[]{s.id,s.date.format(format),s.supplierName,s.medicineName,s.quantity});
     }
     private int selectedId(JComboBox<Option> combo){Option o=(Option)combo.getSelectedItem();return o==null?-1:o.id;}
     private void restore(JComboBox<Option> combo,int id){for(int i=0;i<combo.getItemCount();i++)if(combo.getItemAt(i).id==id){combo.setSelectedIndex(i);return;}}

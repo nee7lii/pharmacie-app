@@ -6,7 +6,7 @@ import java.awt.*;
 import java.util.*;
 
 public class MedicinePanel extends JPanel implements Refreshable {
-    private final DefaultTableModel model=new DefaultTableModel(new Object[]{"ID","Nom","Catégorie","Prix (DH)","Quantité","Seuil","État"},0){@Override public boolean isCellEditable(int r,int c){return false;}};
+    private final DefaultTableModel model=new DefaultTableModel(new Object[]{"ID","Nom","Description","Prix (DH)","Quantité","Seuil","État"},0){@Override public boolean isCellEditable(int r,int c){return false;}};
     private final JTable table=new JTable(model);
     private final JTextField search=Theme.field(22);
     public MedicinePanel(){
@@ -43,7 +43,7 @@ public class MedicinePanel extends JPanel implements Refreshable {
         JTextField name=Theme.field(18),category=Theme.field(18),price=Theme.field(18),quantity=Theme.field(18),threshold=Theme.field(18);
         if(existing!=null){name.setText(existing.name);category.setText(existing.category);price.setText(String.valueOf(existing.price));quantity.setText(String.valueOf(existing.quantity));threshold.setText(String.valueOf(existing.threshold));}
         JPanel form=new JPanel(new GridLayout(0,2,8,10));
-        String[] labels={"Nom","Catégorie","Prix (DH)","Quantité","Seuil minimal"}; JTextField[] fields={name,category,price,quantity,threshold};
+        String[] labels={"Nom","Description","Prix (DH)","Quantité","Seuil minimal"}; JTextField[] fields={name,category,price,quantity,threshold};
         for(int i=0;i<labels.length;i++){form.add(new JLabel(labels[i]));form.add(fields[i]);}
         while(true){int result=JOptionPane.showConfirmDialog(this,form,existing==null?"Ajouter un médicament":"Modifier le médicament",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
             if(result!=JOptionPane.OK_OPTION)return;

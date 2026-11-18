@@ -1,20 +1,31 @@
 package pharmacie;
-
+import java.sql.*;
 import java.util.*;
-
-/** Stockage temporaire en mémoire : sera remplacé par un DAO JDBC. */
 public final class ClientStore {
-    private static final List<Client> ITEMS=new ArrayList<>();
-    private static int nextId=3;
-    static {
-        ITEMS.add(new Client(1,"Fatima Zahra","0612345678","fatima@example.com","Marrakech"));
-        ITEMS.add(new Client(2,"Youssef Amrani","0623456789","youssef@example.com","Casablanca"));
+    private ClientStore(){}
+    private static String[] split(String full){
+        String[] values=full.trim().split("\\s+",2);
+        return new String[]{values[0],values.length>1?values[1]:""};
     }
-    private ClientStore() {}
-    public static synchronized List<Client> all(){return new ArrayList<>(ITEMS);}
-    public static synchronized void add(String nom,String tel,String email,String adresse){ITEMS.add(new Client(nextId++,nom,tel,email,adresse));}
-    public static synchronized void update(int id,String nom,String tel,String email,String adresse){
-        for(Client c:ITEMS)if(c.id==id){c.nom=nom;c.telephone=tel;c.email=email;c.adresse=adresse;return;}
+    public static List<Client> all(){
+        List<Client> list=new ArrayList<>();
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement("SELECT id_client,nom_client,prenom_client,telephone_client,email_client,adresse_client FROM client ORDER BY id_client");ResultSet rs=ps.executeQuery()){
+            while(rs.next())list.add(new Client(rs.getInt(1),(rs.getString(2)+" "+rs.getString(3)).trim(),rs.getString(4),rs.getString(5),rs.getString(6)));
+            return list;
+        }catch(SQLException ex){throw DataError.sql(ex);}
     }
-    public static synchronized void delete(int id){ITEMS.removeIf(c->c.id==id);}
+    public static void add(String nom,String tel,String email,String adresse){write(null,nom,tel,email,adresse);}
+    public static void update(int id,String nom,String tel,String email,String adresse){write(id,nom,tel,email,adresse);}
+    private static void write(Integer id,String full,String tel,String email,String address){
+        String[] names=split(full);
+        String sql=id==null?"INSERT INTO client(nom_client,prenom_client,telephone_client,email_client,adresse_client) VALUES(?,?,?,?,?)":"UPDATE client SET nom_client=?,prenom_client=?,telephone_client=?,email_client=?,adresse_client=? WHERE id_client=?";
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement(sql)){
+            ps.setString(1,names[0]);ps.setString(2,names[1]);ps.setString(3,tel);ps.setString(4,email);ps.setString(5,address);if(id!=null)ps.setInt(6,id);ps.executeUpdate();
+        }catch(SQLException ex){throw DataError.sql(ex);}
+    }
+    public static void delete(int id){
+        try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement("DELETE FROM client WHERE id_client=?")){
+            ps.setInt(1,id);ps.executeUpdate();
+        }catch(SQLException ex){throw DataError.sql(ex);}
+    }
 }

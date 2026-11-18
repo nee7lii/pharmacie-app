@@ -1,56 +1,29 @@
-# PharmaCare — Gestion d'une pharmacie (V4)
+# PharmaCare V5 — JDBC + MySQL
 
-Application de bureau **Java Swing** en français, thème médical (primaire `#006876`, fond `#F7F9FB`). V4 reprend V1–V3 et ajoute **Stock / Approvisionnements**.
+Java Swing + JDBC + MySQL, en suivant les tables du MLD dans `docs/merise/MLD.md`.
 
-## Lancement sur Mac
+## Installation sur Mac
 
-JDK 17 ou plus récent ; ni Maven ni Git en ligne de commande ne sont nécessaires.
+1. Conserver une sauvegarde du dépôt / faire un commit V4.
+2. Copier les fichiers de ce dossier dans votre dépôt `pharmacie-app` **sans effacer le dossier `.git`**.
+3. Copier `mysql-connector-j-26.10.0.jar` (déjà installé localement dans votre dossier `lib`) dans le dossier `lib/` du projet. Ce fichier n'est pas inclus dans le ZIP (dépendance tierce).
+4. Vérifier que le script `sql/pharmacie.sql` correspond au MLD retenu et importer au besoin : `/usr/local/mysql/bin/mysql -u root -p < sql/pharmacie.sql`.
+5. `cp db.properties.example db.properties` puis remplir `db.password` localement. Ne jamais publier ce fichier.
+6. Lancer `./setup-admin.sh` dans le Terminal afin de créer un utilisateur avec un mot de passe personnel (10+ caractères).
+7. Lancer `./run.sh`, connecter-vous avec ce nouvel utilisateur.
 
-```sh
-chmod +x run.sh
-./run.sh
-```
+## Architecture
 
-Connexion locale de démonstration : `admin` / `admin123` (non sécurisée ; à remplacer par l'authentification JDBC).
+- `DBConnection` : config JDBC.
+- `UserDAO` / `PasswordUtil` / `Session` : authentification SQL et hash PBKDF2.
+- `MedicineStore`, `ClientStore`, `FournisseurStore`, `SaleStore`, `SupplyStore` : mêmes signatures qu'en V4 pour préserver l'interface, mais le stockage se fait maintenant avec **PreparedStatement**.
+- Vente et approvisionnement utilisent `commit` et `rollback` (atomicité).
+- Les `ArrayList` restantes sont des listes temporaires pour afficher des résultats JDBC ou constituer le panier; elles ne sont plus la base de données.
 
-## Fonctionnalités disponibles
+### Limites à connaître
 
-- Login / déconnexion de démonstration.
-- Médicaments : ajouter, modifier, supprimer, rechercher, alertes quantité sous seuil.
-- Clients et fournisseurs : ajouter, modifier, supprimer et rechercher.
-- Ventes : sélectionner le client et les médicaments, saisir les quantités, panier, total calculé, contrôle de stock, validation, historique et détails.
-- Dashboard : médicaments, stock faible, clients, fournisseurs et alertes.
-- **NOUVEAU — Stock / Approvisionnements :**
-  - État du stock, avec lignes rouges quand `quantité < seuil`.
-  - Choix d'un fournisseur, d'un médicament et d'une quantité reçue strictement positive.
-  - Ajout automatique de la quantité reçue au stock, avec contrôle de dépassement entier.
-  - Historique des réceptions (date, fournisseur, médicament, quantité, stock après réception).
-  - Refus de suppression d'un médicament ou fournisseur utilisé dans une réception pendant la session.
-
-## Test de V4 conseillé
-
-1. Ouvrir **Médicaments** et noter le stock initial d'Amoxicilline (`5`, seuil `10` pour les données d'origine).
-2. Aller dans **Stock → Nouvel approvisionnement** ; sélectionner **Distrib Pharma**, **Amoxicilline 1 g**, quantité `50` ; enregistrer.
-3. Aller dans **Stock → État du stock** : le stock doit être `55`, état `OK` ; vérifier **Médicaments** et **Dashboard**.
-4. Aller dans **Stock → Historique des approvisionnements** : une réception et son fournisseur doivent apparaître.
-5. Essayer une quantité invalide : le formulaire n'autorise pas `0` ni les négatifs. Vérifier qu'une réception n'est pas créée lors d'une erreur.
-6. Tester une vente après l'approvisionnement pour constater la diminution du nouveau stock.
-7. Fermer et relancer : les données initiales reviennent (stockage provisoire en mémoire).
-
-## Structure ajoutée
-
-- `src/pharmacie/StockPanel.java` — 3 onglets Swing (inventaire, réception, historique).
-- `src/pharmacie/Supply.java` — modèle d'une réception.
-- `src/pharmacie/SupplyStore.java` — vérification et mise à jour du stock **en mémoire**.
-- `MainFrame.java` — remplace la page Stock provisoire par la nouvelle interface.
-- `MedicinePanel.java`, `ContactPanel.java` — empêchent certaines suppressions référencées par l'historique des réceptions.
-
-## Important — pas encore le livrable final
-
-Cette V4 n'utilise **ni MySQL ni JDBC**. Toute modification est perdue lorsque l'application se ferme. Après validation du MLD MERISE par les deux membres du groupe, remplacer les `*Store` temporaires par des DAO utilisant `PreparedStatement` et des transactions JDBC (`commit` / `rollback`) pour les ventes et les réceptions. Les identifiants et colonnes SQL dépendront du MLD final.
-
-## Mise à jour de GitHub
-
-Décompresser le ZIP, copier **le contenu** du dossier `pharmacie-app-ui/` dans le dépôt `pharmacie-app/`, fusionner `src` et remplacer les fichiers de même nom. Lancer `./run.sh`, tester, puis GitHub Desktop : Commit `V4 - gestion des stocks et approvisionnements`, Push origin.
-
-Ne jamais publier les mots de passe MySQL ou `db.properties`.
+- L'écran Approvisionnement ajoute une ligne à la fois (schéma MLD autorise plusieurs lignes par approvisionnement). Il enregistre bien `prix_unitaire_achat`.
+- Le MLD ne possède pas la colonne `stock_apres` dans les lignes d'approvisionnement; l'interface d'historique n'affiche donc plus de faux stock historique.
+- L'écran Clients regroupe nom/prénom dans le même champ pour compatibilité V4; les noms composés devraient à terme être saisis avec deux champs séparés.
+- Le client d'une vente peut être NULL d'après le MLD; l'interface demande encore un client par souci de simplicité. À améliorer.
+- Ce paquet a été **compilé**, mais pas testé contre votre serveur MySQL local; faites les tests CRUD et rollback sur votre Mac avant de considérer la V5 terminée.
