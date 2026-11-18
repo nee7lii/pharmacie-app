@@ -1,40 +1,44 @@
-# PharmaCare — Application de gestion de pharmacie
+# PharmaCare — Gestion d'une pharmacie (V2)
 
-Prototype **Java Swing** (sans base de données pour l'instant), conçu pour être connecté plus tard à **MySQL/JDBC** en fonction du MLD MERISE final.
+Application de bureau **Java Swing** : prototype fonctionnel en mémoire, avant intégration MySQL/JDBC et validation du MLD MERISE.
 
-## Démarrer sur macOS dans VS Code
+## Démarrage sur macOS (VS Code)
 
-1. Installer un JDK 17 ou supérieur.
-2. Ouvrir ce dossier dans VS Code.
-3. Ouvrir un terminal dans VS Code et exécuter :
+Prérequis : JDK 17+ installé.
 
 ```sh
 chmod +x run.sh
 ./run.sh
 ```
 
-Compte de démonstration : `admin` / `admin123`. **Ne pas utiliser ces identifiants en production.**
+Compte de démonstration : `admin` / `admin123` (**uniquement pour les tests locaux**).
 
-## Ce qui fonctionne actuellement
+## Modules disponibles
 
-- Connexion/déconnexion locale en mode démonstration.
-- Barre latérale avec 6 rubriques.
-- Tableau de bord : nombre de médicaments et alertes de stock faible.
-- Médicaments : liste, recherche par ID ou nom, ajout, modification, suppression, validation.
-- Identité visuelle inspirée du thème fourni : `#006876`, `#F7F9FB`, blanc, `#191C1E`.
+- **Connexion / déconnexion** : vérification locale de démonstration.
+- **Tableau de bord** : nombre de médicaments, clients et fournisseurs, alertes de stock faible.
+- **Médicaments** : afficher, rechercher, ajouter, modifier, supprimer ; contrôles sur prix et quantités.
+- **Clients** : afficher, rechercher par nom ou identifiant, ajouter, modifier, supprimer ; nom obligatoire, contrôle simple de l'e-mail.
+- **Fournisseurs** : mêmes opérations et validations que Clients.
+- **Ventes / Stock** : pages réservées pour les prochaines versions.
 
-## Pas encore développé
+Les données de `MedicineStore`, `ClientStore` et `FournisseurStore` sont **temporaires** : elles sont réinitialisées à chaque redémarrage. Les noms et coordonnées des clients/fournisseurs sont **fictifs**. Il n'y a **pas encore** de base MySQL, JDBC, PreparedStatement ou authentification sécurisée. Les opérations de suppression ne vérifient pas encore les relations avec les ventes/approvisionnements.
 
-- Clients, fournisseurs, ventes, approvisionnements, stock, indicateurs réels.
-- Authentification sécurisée, comptes utilisateurs, rôles et persistance.
-- JDBC, transactions, PreparedStatement, base SQL, tests d'intégration.
+## Organisation du code
 
-Les données sont dans `MedicineStore` en mémoire et **disparaissent à la fermeture**. Ne pas confondre le prototype avec l'application finale demandée par l'enseignant.
+- `Main` : point d'entrée.
+- `LoginFrame`, `MainFrame`, `DashboardPanel`, `MedicinePanel`, `ContactPanel` : interfaces Swing.
+- `Medicine`, `Client`, `Fournisseur` : modèles.
+- `MedicineStore`, `ClientStore`, `FournisseurStore` : persistance *provisoire* en mémoire.
+- `Theme` : couleurs et composants communs (`#006876`, `#F7F9FB`, blanc).
 
-## Organisation
+`ContactPanel` réutilise un écran commun pour Clients et Fournisseurs. L'intégration SQL exigera l'introduction de DAO JDBC, l'alignement des champs avec le MLD et le remplacement des appels aux `*Store`.
 
-`Main` démarre l'application. `LoginFrame`, `MainFrame`, `DashboardPanel` et `MedicinePanel` représentent les vues Swing. `Medicine` est un modèle. `MedicineStore` représente un stockage provisoire. `Theme` centralise les couleurs. Le stockage temporaire sera remplacé par une couche DAO/JDBC, sans réécrire les vues.
+## Mise à jour du dépôt GitHub existant
 
-## GitHub
+1. **Ne créez pas de nouveau dépôt.** Ouvrez le dépôt local `pharmacie-app` dans Finder (via GitHub Desktop).
+2. Décompressez cette V2, ouvrez `pharmacie-app-ui` et copiez **son contenu** dans `pharmacie-app` (fusionnez/remplacez les fichiers de V1).
+3. Vérifiez `./run.sh`, testez Clients et Fournisseurs.
+4. GitHub Desktop : `Commit to main` avec `V2 - clients et fournisseurs`, puis `Push origin`.
 
-Décompresser le ZIP, copier son **contenu** dans le dossier local du dépôt `pharmacie-app` déjà cloné, puis commit/push avec GitHub Desktop. Ne jamais ajouter de mot de passe ou de fichier `db.properties`.
+Ne publiez jamais de fichiers contenant des identifiants MySQL ou mots de passe. L'enseignant demande l'application complète, le code source, le SQL, les documents MERISE et un rapport : V2 n'est pas encore une livraison finale.

@@ -31,7 +31,9 @@ public class MainFrame extends JFrame {
         JLabel account=Theme.label("Administrateur  •  Démo",13,false);account.setForeground(Theme.MUTED);top.add(account,BorderLayout.EAST);content.add(top,BorderLayout.NORTH);
         pages.setBackground(Theme.BG);
         pages.add(new DashboardPanel(),"Tableau de bord");pages.add(new MedicinePanel(),"Médicaments");
-        for(String label:new String[]{"Clients","Fournisseurs","Ventes","Stock"})pages.add(placeholder(label),label);
+        pages.add(new ContactPanel(false),"Clients");
+        pages.add(new ContactPanel(true),"Fournisseurs");
+        for(String label:new String[]{"Ventes","Stock"})pages.add(placeholder(label),label);
         content.add(pages,BorderLayout.CENTER);showPage("Tableau de bord");
     }
     private JPanel placeholder(String title) {
