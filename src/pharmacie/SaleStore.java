@@ -40,7 +40,11 @@ public final class SaleStore {
         Map<Integer,Integer> amounts=new LinkedHashMap<>();
         for(Sale.Line line:requested){
             if(line.quantity<=0)throw new DataError("Quantité invalide.");
-            amounts.merge(line.medicineId,line.quantity,(a,b)->Math.addExact(a,b));
+            try {
+                amounts.merge(line.medicineId,line.quantity,Math::addExact);
+            } catch (ArithmeticException ex) {
+                throw new DataError("Quantité totale trop élevée.", ex);
+            }
         }
         try(Connection cn=DBConnection.open()){
             cn.setAutoCommit(false);

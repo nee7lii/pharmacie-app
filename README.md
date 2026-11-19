@@ -1,29 +1,92 @@
-# PharmaCare V5 — JDBC + MySQL
+# PharmaCare V6 — Gestion d'une pharmacie
 
-Java Swing + JDBC + MySQL, en suivant les tables du MLD dans `docs/merise/MLD.md`.
+Projet universitaire de gestion d'une pharmacie en **Java 17+ / Swing / JDBC / MySQL**.
+Le code est compatible avec macOS, Linux et Windows. Le schéma SQL suit les tables
+`CONTENIR` et `COMPORTER` du MLD de l'équipe.
 
-## Installation sur Mac
+## Nouveautés V6
 
-1. Conserver une sauvegarde du dépôt / faire un commit V4.
-2. Copier les fichiers de ce dossier dans votre dépôt `pharmacie-app` **sans effacer le dossier `.git`**.
-3. Copier `mysql-connector-j-26.10.0.jar` (déjà installé localement dans votre dossier `lib`) dans le dossier `lib/` du projet. Ce fichier n'est pas inclus dans le ZIP (dépendance tierce).
-4. Vérifier que le script `sql/pharmacie.sql` correspond au MLD retenu et importer au besoin : `/usr/local/mysql/bin/mysql -u root -p < sql/pharmacie.sql`.
-5. `cp db.properties.example db.properties` puis remplir `db.password` localement. Ne jamais publier ce fichier.
-6. Lancer `./setup-admin.sh` dans le Terminal afin de créer un utilisateur avec un mot de passe personnel (10+ caractères).
-7. Lancer `./run.sh`, connecter-vous avec ce nouvel utilisateur.
+- **Dashboard complet** : six indicateurs (médicaments, clients, fournisseurs,
+  ventes, chiffre d'affaires et médicaments en stock faible) calculés dans MySQL,
+  plus les alertes détaillées.
+- **Gestion des erreurs améliorée** : messages JDBC compréhensibles sur les écrans,
+  validation des formulaires, conservation des tableaux lors d'une erreur de lecture.
+- **Clients** : nom et prénom séparés pour respecter la table `client` du MLD.
+- **Ventes** : client de passage autorisé (`id_client = NULL`), panier multi-articles,
+  total automatique, historique, transaction et contrôle du stock.
+- **Approvisionnements** : transactions, vérification de dépassement du stock,
+  historique MySQL.
+- Retrait des messages de démonstration V4 et de la documentation obsolète.
 
-## Architecture
+Les données ne sont **pas** en mémoire : elles sont conservées dans MySQL.
 
-- `DBConnection` : config JDBC.
-- `UserDAO` / `PasswordUtil` / `Session` : authentification SQL et hash PBKDF2.
-- `MedicineStore`, `ClientStore`, `FournisseurStore`, `SaleStore`, `SupplyStore` : mêmes signatures qu'en V4 pour préserver l'interface, mais le stockage se fait maintenant avec **PreparedStatement**.
-- Vente et approvisionnement utilisent `commit` et `rollback` (atomicité).
-- Les `ArrayList` restantes sont des listes temporaires pour afficher des résultats JDBC ou constituer le panier; elles ne sont plus la base de données.
+## Prérequis
 
-### Limites à connaître
+1. JDK 17 ou plus récent : `java -version` et `javac -version`.
+2. Serveur MySQL 8+ actif, port 3306 (ou adapter `db.url`).
+3. Pilote `lib/mysql-connector-j-26.10.0.jar` fourni dans ce dépôt.
+4. Configuration locale `db.properties` (jamais envoyée sur GitHub).
 
-- L'écran Approvisionnement ajoute une ligne à la fois (schéma MLD autorise plusieurs lignes par approvisionnement). Il enregistre bien `prix_unitaire_achat`.
-- Le MLD ne possède pas la colonne `stock_apres` dans les lignes d'approvisionnement; l'interface d'historique n'affiche donc plus de faux stock historique.
-- L'écran Clients regroupe nom/prénom dans le même champ pour compatibilité V4; les noms composés devraient à terme être saisis avec deux champs séparés.
-- Le client d'une vente peut être NULL d'après le MLD; l'interface demande encore un client par souci de simplicité. À améliorer.
-- Ce paquet a été **compilé**, mais pas testé contre votre serveur MySQL local; faites les tests CRUD et rollback sur votre Mac avant de considérer la V5 terminée.
+## Installation sur macOS / Linux
+
+À la racine du dépôt :
+
+```sh
+# PREMIÈRE installation UNIQUEMENT ; ne recrée pas les données existantes.
+/usr/local/mysql/bin/mysql -u root -p < sql/pharmacie.sql
+# Si mysql est sur le PATH : mysql -u root -p < sql/pharmacie.sql
+cp db.properties.example db.properties
+```
+
+Modifier `db.properties` avec les identifiants **MySQL locaux** (et ne pas le committer).
+
+```sh
+./setup-admin.sh   # Une seule fois par identifiant ; mot de passe distinct de MySQL
+./run.sh           # Se connecter avec ce compte
+```
+
+**Si V5 fonctionne déjà sur votre Mac :** aucun réimport SQL, aucune création
+supplémentaire de compte Admin n'est nécessaire. Garder votre `db.properties`
+et votre base `pharmacie` : seul le code Java change.
+
+## Installation sur Windows
+
+Voir [README_WINDOWS.md](README_WINDOWS.md). Utiliser `setup-admin.bat` puis
+`run.bat` dans **Invite de commandes (CMD)**. Chaque poste possède sa propre base
+MySQL et son mot de passe local. GitHub ne synchronise pas les enregistrements SQL.
+
+## Modules demandés dans le cahier des charges
+
+- Connexion/déconnexion par login et mot de passe (`PasswordUtil` : PBKDF2).
+- Médicaments : création, modification, suppression, recherche nom/ID, prix, stock.
+- Clients et fournisseurs : création, modification, suppression, recherche.
+- Ventes : client ou client de passage, panier multi-articles, somme automatique,
+  historique et détail ; mise à jour du stock dans la même transaction JDBC.
+- Stock : état, alertes sous seuil, réceptions de fournisseurs, historique.
+- Tableau de bord : les six indicateurs requis + alertes.
+
+Les opérations SQL sont paramétrées avec `PreparedStatement`.
+Les ventes et les approvisionnements utilisent `commit()` / `rollback()`.
+
+## Structure
+
+- `src/pharmacie/` : classes Java, vues Swing, modèles et accès JDBC.
+- `src/pharmacie/DashboardDAO.java` : indicateurs SQL et alertes.
+- `src/pharmacie/UiErrors.java` : gestion centralisée des erreurs affichées.
+- `sql/pharmacie.sql` : création non destructive des huit tables.
+- `docs/merise/MLD.md` : notes MLD existantes. **Les diagrammes MERISE et le
+  rapport sont gérés séparément par les membres du binôme ; non inclus ici.**
+- `lib/` : pilote JDBC.
+- `tests/` : tests autonomes et check-list de validation.
+
+## Avant livraison
+
+1. Valider les scénarios de `tests/VALIDATION_MANUELLE.md` sur votre Mac,
+   puis tester l'installation fraîche sur Windows.
+2. Exporter les diagrammes MCD, MCT, MLD et MOT dans `docs/merise/`.
+3. Préparer Analyse des besoins, Dictionnaire des données, Rapport et Démonstration.
+4. Garder `db.properties` exclu de Git (voir `.gitignore`).
+
+**Attention :** ce dépôt ne contient pas de données de production, ni la base
+MySQL de votre Mac, ni les mots de passe utilisateurs. Le script SQL utilise
+`CREATE ... IF NOT EXISTS` et ne détruit pas les tables existantes.

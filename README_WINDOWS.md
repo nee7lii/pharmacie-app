@@ -1,31 +1,63 @@
-# PharmaCare - Windows
+# PharmaCare V6 — Installation sous Windows
 
-These scripts must be copied into the root of the `pharmacie-app` repository, next to `run.sh`.
+## Avant de commencer
 
-## Prerequisites on Windows
+- Installer le **JDK 17 ou plus récent**, MySQL Server 8+ et GitHub Desktop.
+- Dans CMD, vérifier : `java -version` et `javac -version`.
+- Accepter l'invitation GitHub au dépôt privé et cloner la branche `main`.
+- Ouvrir CMD dans le dossier racine `pharmacie-app` (le même que `run.bat`).
 
-- JDK 17+ with `java` and `javac` on PATH (check using `java -version` and `javac -version`).
-- MySQL server installed and running.
-- MySQL Connector/J JAR in `lib/`, e.g. `lib/mysql-connector-j-26.10.0.jar`.
-- Clone the `main` branch of the same private GitHub repository; do not share database passwords.
+## Première installation sur le poste Windows
 
-## First run on Yassin's Windows computer
+1. Démarrer le service MySQL.
+2. Créer la base et les tables, **uniquement sur une nouvelle installation** :
 
-1. Open Command Prompt in the repository directory.
-2. In the project root, run `mysql -u root -p < sql\pharmacie.sql` (if `mysql` is on PATH). The script creates the database `pharmacie` and its tables; use the SQL committed in the latest `main` branch.
-3. Copy `db.properties.example` to `db.properties` and edit `db.user` / `db.password` with **Yassin's local** MySQL credentials. Do not commit `db.properties`.
-4. Run `setup-admin.bat` to create a local application administrator account.
-5. Run `run.bat` to start PharmaCare.
+   ```cmd
+   mysql -u root -p < sql\pharmacie.sql
+   ```
 
-MySQL data does NOT automatically synchronize via GitHub. Each computer has its own MySQL server/database by default. Export/import a database dump separately if shared data is truly needed, and never commit credentials or live customer data.
+   Si `mysql` est introuvable, employer le chemin complet de `mysql.exe` dans
+   le dossier `bin` de l'installation MySQL.
 
-## Security and Git
+3. Créer sa configuration locale, sans la publier sur GitHub :
 
-Verify `.gitignore` contains `/db.properties` and that this local file does not appear in the GitHub Desktop changes or commits. If `lib/` JAR is missing on GitHub, copy the official MySQL Connector/J JAR into `lib/`; the batch files deliberately check this before attempting to compile.
+   ```cmd
+   copy db.properties.example db.properties
+   notepad db.properties
+   ```
 
-## Difference from macOS
+   Renseigner `db.user` et `db.password` avec **ses propres** identifiants MySQL.
 
-macOS: `./setup-admin.sh`, then `./run.sh`.
-Windows: `setup-admin.bat`, then `run.bat`.
+4. Créer le premier compte de l'application :
 
-Both versions compile the same Java code. Windows uses `;` as the Java classpath separator, while Unix uses `:`.
+   ```cmd
+   setup-admin.bat
+   ```
+
+   Choisir un mot de passe application de 10 caractères minimum, distinct du
+   mot de passe MySQL.
+
+5. Lancer l'application :
+
+   ```cmd
+   run.bat
+   ```
+
+6. Vérifier login, ajout d'un médicament, vente, approvisionnement et dashboard.
+
+## Déjà installé ?
+
+Après un `git pull`, garder le fichier `db.properties` local et la base existante.
+Lancer seulement `run.bat`. Ne pas relancer `setup-admin.bat` pour le même login.
+
+## Dépannage
+
+- `javac not recognized` : installer le JDK et configurer le PATH.
+- `Unknown database 'pharmacie'` : exécuter une fois `sql\pharmacie.sql`.
+- `Access denied` : vérifier les identifiants dans `db.properties`.
+- `Communications link failure` : démarrer MySQL et vérifier le port 3306.
+- Driver manquant : vérifier `lib/mysql-connector-j-26.10.0.jar`.
+- Ne jamais partager le mot de passe ou committer `db.properties`.
+
+Le code et la structure SQL sont synchronisés par GitHub ; les **données de
+MySQL restent locales** à chaque ordinateur.

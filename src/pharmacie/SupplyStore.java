@@ -32,6 +32,8 @@ public final class SupplyStore {
                         if(!rs.next())throw new DataError("Médicament introuvable.");medicineName=rs.getString(1);before=rs.getInt(2);
                     }
                 }
+                if ((long) before + qty > Integer.MAX_VALUE)
+                    throw new DataError("Cette réception dépasserait la capacité maximale du stock.");
                 String supplierName;
                 try(PreparedStatement ps=cn.prepareStatement("SELECT nom_fournisseur FROM fournisseur WHERE id_fournisseur=?")){
                     ps.setInt(1,supplierId);try(ResultSet rs=ps.executeQuery()){
@@ -49,7 +51,7 @@ public final class SupplyStore {
                 try(PreparedStatement ps=cn.prepareStatement("UPDATE medicament SET quantite_stock=quantite_stock+? WHERE id_medicament=?")){
                     ps.setInt(1,qty);ps.setInt(2,medicineId);if(ps.executeUpdate()!=1)throw new DataError("Erreur de mise à jour du stock.");
                 }
-                cn.commit();return new Supply(id,supplierId,supplierName,medicineId,medicineName,qty,LocalDateTime.now(),before,Math.addExact(before,qty));
+                cn.commit();return new Supply(id,supplierId,supplierName,medicineId,medicineName,qty,LocalDateTime.now(),before,before + qty);
             }catch(Exception ex){cn.rollback();if(ex instanceof SQLException)throw DataError.sql((SQLException)ex);if(ex instanceof RuntimeException)throw (RuntimeException)ex;throw new DataError(ex.getMessage(),ex);}
             finally{cn.setAutoCommit(true);}
         }catch(SQLException ex){throw DataError.sql(ex);}
