@@ -1,92 +1,85 @@
-# PharmaCare V6 — Gestion d'une pharmacie
+# PharmaCare — Gestion d'une pharmacie
 
-Projet universitaire de gestion d'une pharmacie en **Java 17+ / Swing / JDBC / MySQL**.
-Le code est compatible avec macOS, Linux et Windows. Le schéma SQL suit les tables
-`CONTENIR` et `COMPORTER` du MLD de l'équipe.
+Application de bureau développée en **Java Swing**, **JDBC** et **MySQL** dans le cadre d'un projet universitaire conçu avec la méthode **MERISE**.
 
-## Nouveautés V6
+## 1. Fonctionnalités
 
-- **Dashboard complet** : six indicateurs (médicaments, clients, fournisseurs,
-  ventes, chiffre d'affaires et médicaments en stock faible) calculés dans MySQL,
-  plus les alertes détaillées.
-- **Gestion des erreurs améliorée** : messages JDBC compréhensibles sur les écrans,
-  validation des formulaires, conservation des tableaux lors d'une erreur de lecture.
-- **Clients** : nom et prénom séparés pour respecter la table `client` du MLD.
-- **Ventes** : client de passage autorisé (`id_client = NULL`), panier multi-articles,
-  total automatique, historique, transaction et contrôle du stock.
-- **Approvisionnements** : transactions, vérification de dépassement du stock,
-  historique MySQL.
-- Retrait des messages de démonstration V4 et de la documentation obsolète.
+- Connexion et déconnexion des utilisateurs.
+- Gestion des médicaments, clients et fournisseurs (ajout, modification, suppression, recherche).
+- Enregistrement des ventes avec plusieurs médicaments, calcul du total et historique.
+- **Export des factures au format PDF** à partir des ventes enregistrées.
+- Gestion des approvisionnements, du stock et des alertes de stock faible.
+- Tableau de bord : médicaments, clients, fournisseurs, ventes, chiffre d'affaires et alertes.
 
-Les données ne sont **pas** en mémoire : elles sont conservées dans MySQL.
+## 2. Prérequis
 
-## Prérequis
+- **JDK 17 ou supérieur** (commandes `java` et `javac` disponibles).
+- **MySQL Server 8 ou supérieur**, installé et démarré.
+- Le pilote MySQL Connector/J est déjà fourni dans `lib/`.
 
-1. JDK 17 ou plus récent : `java -version` et `javac -version`.
-2. Serveur MySQL 8+ actif, port 3306 (ou adapter `db.url`).
-3. Pilote `lib/mysql-connector-j-26.10.0.jar` fourni dans ce dépôt.
-4. Configuration locale `db.properties` (jamais envoyée sur GitHub).
+## 3. Installation (première utilisation)
 
-## Installation sur macOS / Linux
+Ouvrir un terminal à la racine du projet (dossier contenant `run.bat` et `run.sh`). Sous Windows, ouvrir le dossier dans l'Explorateur, saisir `cmd` dans la barre d'adresse, puis valider.
 
-À la racine du dépôt :
+**1. Initialiser la base de données**
 
-```sh
-# PREMIÈRE installation UNIQUEMENT ; ne recrée pas les données existantes.
-/usr/local/mysql/bin/mysql -u root -p < sql/pharmacie.sql
-# Si mysql est sur le PATH : mysql -u root -p < sql/pharmacie.sql
+Windows (CMD) :
+
+```cmd
+mysql -u root -p < sql\pharmacie.sql
+```
+
+macOS / Linux :
+
+```bash
+mysql -u root -p < sql/pharmacie.sql
+```
+
+Saisir le mot de passe du compte **MySQL**. Si la commande `mysql` n'est pas reconnue, utiliser son chemin complet ou importer `sql/pharmacie.sql` dans MySQL Workbench.
+
+**2. Configurer MySQL**
+
+Windows (CMD) :
+
+```cmd
+copy db.properties.example db.properties
+notepad db.properties
+```
+
+macOS / Linux :
+
+```bash
 cp db.properties.example db.properties
 ```
 
-Modifier `db.properties` avec les identifiants **MySQL locaux** (et ne pas le committer).
+Ouvrir `db.properties` et renseigner `db.url`, `db.user` et `db.password` avec les paramètres de **votre** serveur MySQL. Ce fichier privé ne doit pas être publié.
 
-```sh
-./setup-admin.sh   # Une seule fois par identifiant ; mot de passe distinct de MySQL
-./run.sh           # Se connecter avec ce compte
+**3. Créer le compte administrateur (une seule fois)**
+
+| Windows (CMD) | macOS / Linux |
+|---|---|
+| `setup-admin.bat` | `./setup-admin.sh` |
+
+Saisir un identifiant (par défaut : `admin`) et choisir un mot de passe de **6 caractères minimum**. Ce compte sert à la connexion à PharmaCare et non à MySQL.
+
+## 4. Exécuter PharmaCare
+
+| Windows (CMD) | macOS / Linux |
+|---|---|
+| `run.bat` | `./run.sh` |
+
+Les scripts compilent le code et ouvrent l'écran de connexion. Pour les utilisations suivantes, démarrer MySQL puis lancer uniquement le script de démarrage.
+
+**Créer une facture PDF :** aller dans **Ventes → Historique des ventes**, sélectionner une vente, cliquer sur **Exporter la facture PDF**, puis choisir le fichier de destination. Le PDF peut ensuite être imprimé.
+
+## 5. Structure du projet
+
+```text
+src/pharmacie/          Code source Java Swing et JDBC
+sql/pharmacie.sql       Script MySQL (8 tables)
+lib/                    Pilote JDBC MySQL
+docs/merise/            Diagrammes MCD, MCT, MLD et MOT
+run.bat / run.sh        Démarrage (Windows / macOS)
+setup-admin.bat / .sh   Création du compte administrateur
+db.properties.example   Modèle de configuration locale
 ```
-
-**Si V5 fonctionne déjà sur votre Mac :** aucun réimport SQL, aucune création
-supplémentaire de compte Admin n'est nécessaire. Garder votre `db.properties`
-et votre base `pharmacie` : seul le code Java change.
-
-## Installation sur Windows
-
-Voir [README_WINDOWS.md](README_WINDOWS.md). Utiliser `setup-admin.bat` puis
-`run.bat` dans **Invite de commandes (CMD)**. Chaque poste possède sa propre base
-MySQL et son mot de passe local. GitHub ne synchronise pas les enregistrements SQL.
-
-## Modules demandés dans le cahier des charges
-
-- Connexion/déconnexion par login et mot de passe (`PasswordUtil` : PBKDF2).
-- Médicaments : création, modification, suppression, recherche nom/ID, prix, stock.
-- Clients et fournisseurs : création, modification, suppression, recherche.
-- Ventes : client ou client de passage, panier multi-articles, somme automatique,
-  historique et détail ; mise à jour du stock dans la même transaction JDBC.
-- Stock : état, alertes sous seuil, réceptions de fournisseurs, historique.
-- Tableau de bord : les six indicateurs requis + alertes.
-
-Les opérations SQL sont paramétrées avec `PreparedStatement`.
-Les ventes et les approvisionnements utilisent `commit()` / `rollback()`.
-
-## Structure
-
-- `src/pharmacie/` : classes Java, vues Swing, modèles et accès JDBC.
-- `src/pharmacie/DashboardDAO.java` : indicateurs SQL et alertes.
-- `src/pharmacie/UiErrors.java` : gestion centralisée des erreurs affichées.
-- `sql/pharmacie.sql` : création non destructive des huit tables.
-- `docs/merise/MLD.md` : notes MLD existantes. **Les diagrammes MERISE et le
-  rapport sont gérés séparément par les membres du binôme ; non inclus ici.**
-- `lib/` : pilote JDBC.
-- `tests/` : tests autonomes et check-list de validation.
-
-## Avant livraison
-
-1. Valider les scénarios de `tests/VALIDATION_MANUELLE.md` sur votre Mac,
-   puis tester l'installation fraîche sur Windows.
-2. Exporter les diagrammes MCD, MCT, MLD et MOT dans `docs/merise/`.
-3. Préparer Analyse des besoins, Dictionnaire des données, Rapport et Démonstration.
-4. Garder `db.properties` exclu de Git (voir `.gitignore`).
-
-**Attention :** ce dépôt ne contient pas de données de production, ni la base
-MySQL de votre Mac, ni les mots de passe utilisateurs. Le script SQL utilise
-`CREATE ... IF NOT EXISTS` et ne détruit pas les tables existantes.

@@ -6,13 +6,22 @@ import java.util.Arrays;
 public final class SetupAdmin {
     public static void main(String[] args){
         Console c=System.console();
-        if(c==null){System.err.println("Lancez setup-admin.sh depuis le Terminal.");return;}
+        if(c==null){System.err.println("Lancez setup-admin.bat (Windows) ou ./setup-admin.sh (Mac/Linux) depuis un terminal.");return;}
         String login=c.readLine("Login administrateur [admin] : ").trim();
         if(login.isEmpty())login="admin";
-        char[] pass=c.readPassword("Mot de passe (minimum 10 caractères) : ");
-        if(pass==null||pass.length<10){System.err.println("Mot de passe trop court.");return;}
+        char[] pass=c.readPassword("Mot de passe (minimum 6 caractères) : ");
+        if(pass==null||pass.length<6){
+            System.err.println("Mot de passe trop court (minimum 6 caractères).");
+            if(pass!=null)Arrays.fill(pass,'\0');
+            return;
+        }
         char[] confirm=c.readPassword("Confirmer le mot de passe : ");
-        if(!Arrays.equals(pass,confirm)){System.err.println("Mots de passe différents.");Arrays.fill(pass,'\0');Arrays.fill(confirm,'\0');return;}
+        if(confirm==null||!Arrays.equals(pass,confirm)){
+            System.err.println("Mots de passe différents.");
+            Arrays.fill(pass,'\0');
+            if(confirm!=null)Arrays.fill(confirm,'\0');
+            return;
+        }
         try(Connection cn=DBConnection.open();PreparedStatement ps=cn.prepareStatement(
                 "INSERT INTO utilisateur(nom,prenom,login,mot_de_passe_hash,role) VALUES(?,?,?,?,?)")){
             ps.setString(1,"Administrateur");ps.setString(2,"PharmaCare");ps.setString(3,login);

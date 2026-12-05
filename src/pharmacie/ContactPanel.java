@@ -24,47 +24,33 @@ public class ContactPanel extends JPanel implements Refreshable {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         table = new JTable(model);
-        setLayout(new BorderLayout(0, 18));
+        setLayout(new BorderLayout(0, 10));
         setBackground(Theme.BG);
-
-        JPanel actions = Theme.panel(new BorderLayout(12, 0), Theme.BG, 0);
-        JPanel left = Theme.panel(new FlowLayout(FlowLayout.LEFT, 8, 0), Theme.BG, 0);
-        left.add(Theme.label("Rechercher :", 13, true));
+        // Barre de recherche et boutons visibles directement au-dessus du tableau.
+        JPanel toolbar = Theme.card(new BorderLayout(10, 0), 12);
+        JPanel left = Theme.panel(new FlowLayout(FlowLayout.LEFT, 7, 0), Theme.WHITE, 0);
+        left.add(Theme.label("Rechercher", 12, true));
+        search.setColumns(10);
         left.add(search);
         JButton find = Theme.button("Chercher", false);
         find.addActionListener(e -> UiErrors.run(this, this::refresh));
         left.add(find);
-        actions.add(left, BorderLayout.WEST);
-
-        JPanel buttons = Theme.panel(new FlowLayout(FlowLayout.RIGHT, 7, 0), Theme.BG, 0);
+        toolbar.add(left, BorderLayout.WEST);
+        JPanel actions = Theme.panel(new FlowLayout(FlowLayout.RIGHT, 6, 0), Theme.WHITE, 0);
         JButton add = Theme.button("+ Ajouter", true);
         JButton edit = Theme.button("Modifier", false);
         JButton delete = Theme.button("Supprimer", false);
-        buttons.add(add); buttons.add(edit); buttons.add(delete);
-        actions.add(buttons, BorderLayout.EAST);
-        add(actions, BorderLayout.NORTH);
+        actions.add(add); actions.add(edit); actions.add(delete);
+        toolbar.add(actions, BorderLayout.EAST);
+        add(toolbar, BorderLayout.NORTH);
 
-        table.setRowHeight(38);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setFont(Theme.font(13, false));
-        table.getTableHeader().setFont(Theme.font(13, true));
-        table.getTableHeader().setBackground(Theme.PRIMARY_LIGHT);
-        table.setShowVerticalLines(false);
-        table.setGridColor(Theme.LINE);
-        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable t, Object value,
-                    boolean selected, boolean focus, int row, int col) {
-                super.getTableCellRendererComponent(t, value, selected, focus, row, col);
-                setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-                setBackground(selected ? Theme.PRIMARY_LIGHT : (row % 2 == 0 ? Theme.WHITE : Theme.BG));
-                setForeground(Theme.TEXT);
-                return this;
-            }
-        });
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));
-        scroll.getViewport().setBackground(Theme.WHITE);
-        add(scroll, BorderLayout.CENTER);
+        Theme.table(table);
+        JPanel listing = Theme.card(new BorderLayout(0, 10), 14);
+        JPanel heading = Theme.panel(new BorderLayout(), Theme.WHITE, 0);
+        heading.add(Theme.label(fournisseurs ? "Annuaire des fournisseurs" : "Répertoire des clients", 17, true), BorderLayout.WEST);
+        listing.add(heading, BorderLayout.NORTH);
+        listing.add(Theme.scroll(table), BorderLayout.CENTER);
+        add(listing, BorderLayout.CENTER);
 
         add.addActionListener(e -> UiErrors.run(this, () -> editContact(null)));
         edit.addActionListener(e -> UiErrors.run(this, () -> { Row r = selected(); if (r != null) editContact(r); }));
@@ -134,7 +120,7 @@ public class ContactPanel extends JPanel implements Refreshable {
             nom.setText(existing.nom); prenom.setText(existing.prenom);
             tel.setText(existing.tel); email.setText(existing.email); adresse.setText(existing.adresse);
         }
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 10));
+        JPanel form = Theme.panel(new GridLayout(0, 2, 10, 12), Theme.WHITE, 12);
         if (fournisseurs) {
             addField(form, "Nom *", nom);
         } else {
@@ -182,7 +168,7 @@ public class ContactPanel extends JPanel implements Refreshable {
     }
 
     private static void addField(JPanel panel, String label, JTextField input) {
-        panel.add(new JLabel(label)); panel.add(input);
+        panel.add(Theme.label(label, 12, true)); panel.add(input);
     }
     private void warn(String message) {
         JOptionPane.showMessageDialog(this, message, "Saisie incorrecte", JOptionPane.WARNING_MESSAGE);

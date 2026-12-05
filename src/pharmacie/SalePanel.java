@@ -2,6 +2,9 @@ package pharmacie;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.awt.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -20,6 +23,9 @@ public final class SalePanel extends JPanel implements Refreshable {
         @Override public boolean isCellEditable(int r,int c){return false;}
     };
     private final JTable cartTable=new JTable(cartModel),historyTable=new JTable(historyModel);
+    private JScrollPane cartScroll;
+    private final JLabel cartCount = Theme.label("Panier vide", 12, false);
+    private final JLabel historyCount = Theme.label("", 12, false);
     private final List<Sale.Line> cart=new ArrayList<>();
     private final JLabel totalLabel=Theme.label("Total : 0,00 DH",19,true);
     private final JTextArea detail=new JTextArea();
@@ -28,49 +34,195 @@ public final class SalePanel extends JPanel implements Refreshable {
     private boolean refreshing=false;
     public SalePanel(){
         setLayout(new BorderLayout());setBackground(Theme.BG);
-        JTabbedPane tabs=new JTabbedPane();tabs.setFont(Theme.font(14,true));
+        JTabbedPane tabs=new JTabbedPane();Theme.tabs(tabs);
         tabs.addTab("Nouvelle vente",newSaleTab());tabs.addTab("Historique des ventes",historyTab());
         add(tabs,BorderLayout.CENTER);refresh();
         tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==1)UiErrors.run(this,this::reloadHistory);});
     }
+    /** Disposition de caisse : la sélection et le panier sont visibles côte à côte. */
     private JPanel newSaleTab(){
-        JPanel p=Theme.panel(new BorderLayout(0,14),Theme.BG,15);
-        JPanel form=Theme.panel(new GridLayout(2,1,0,10),Theme.WHITE,14);
-        JPanel top=Theme.panel(new FlowLayout(FlowLayout.LEFT,10,0),Theme.WHITE,0);
-        top.add(Theme.label("Client :",13,true));clients.setPreferredSize(new Dimension(250,34));top.add(clients);
-        form.add(top);
-        JPanel line=Theme.panel(new FlowLayout(FlowLayout.LEFT,10,0),Theme.WHITE,0);
-        line.add(Theme.label("Médicament :",13,true));medicines.setPreferredSize(new Dimension(300,34));line.add(medicines);
-        line.add(Theme.label("Quantité :",13,true));quantity.setPreferredSize(new Dimension(75,34));line.add(quantity);
-        JButton add=Theme.button("+ Ajouter au panier",true);add.addActionListener(e->UiErrors.run(this,this::addToCart));line.add(add);
-        form.add(line);p.add(form,BorderLayout.NORTH);
-        styleTable(cartTable);
-        JScrollPane scroll=new JScrollPane(cartTable);scroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));p.add(scroll,BorderLayout.CENTER);
-        JPanel footer=Theme.panel(new BorderLayout(8,8),Theme.WHITE,15);
-        JPanel buttons=Theme.panel(new FlowLayout(FlowLayout.LEFT,8,0),Theme.WHITE,0);
-        JButton remove=Theme.button("Retirer la ligne",false),clear=Theme.button("Vider le panier",false),validate=Theme.button("Valider la vente",true);
-        remove.addActionListener(e->removeSelected());clear.addActionListener(e->{cart.clear();renderCart();});validate.addActionListener(e->UiErrors.run(this,this::saveSale));
-        buttons.add(remove);buttons.add(clear);buttons.add(validate);footer.add(buttons,BorderLayout.WEST);
-        totalLabel.setForeground(Theme.PRIMARY);footer.add(totalLabel,BorderLayout.EAST);
-        p.add(footer,BorderLayout.SOUTH);return p;
+        JPanel page = Theme.panel(new BorderLayout(), Theme.BG, 6);
+        JPanel columns = Theme.panel(new GridBagLayout(), Theme.BG, 0);
+
+        JPanel form = Theme.card(new BorderLayout(0, 18), 19);
+        JPanel formHead = Theme.panel(new GridLayout(0, 1, 0, 4), Theme.WHITE, 0);
+        formHead.add(Theme.label("Préparer la vente", 17, true));
+        form.add(formHead, BorderLayout.NORTH);
+
+        JPanel fields = Theme.panel(new GridBagLayout(), Theme.WHITE, 0);
+        GridBagConstraints f = new GridBagConstraints();
+        f.gridx = 0; f.gridy = 0; f.weightx = 1;
+        f.fill = GridBagConstraints.HORIZONTAL; f.anchor = GridBagConstraints.NORTHWEST;
+        f.insets = new Insets(2, 0, 7, 0);
+        fields.add(Theme.label("Client", 12, true), f);
+        f.gridy++;
+        Theme.combo(clients);
+        clients.setPreferredSize(new Dimension(205, 39));
+        fields.add(clients, f);
+        f.gridy++; f.insets = new Insets(12, 0, 7, 0);
+        fields.add(Theme.label("Médicament", 12, true), f);
+        f.gridy++; f.insets = new Insets(2, 0, 7, 0);
+        Theme.combo(medicines);
+        medicines.setPreferredSize(new Dimension(205, 39));
+        fields.add(medicines, f);
+        f.gridy++; f.insets = new Insets(12, 0, 7, 0);
+        fields.add(Theme.label("Quantité", 12, true), f);
+        f.gridy++; f.insets = new Insets(2, 0, 6, 0);
+        JPanel qtyActions = Theme.panel(new BorderLayout(10, 0), Theme.WHITE, 0);
+        Theme.spinner(quantity);
+        quantity.setPreferredSize(new Dimension(92, 39));
+        qtyActions.add(quantity, BorderLayout.WEST);
+        JButton add = Theme.button("+ Au panier", true);
+        add.addActionListener(e -> UiErrors.run(this, this::addToCart));
+        qtyActions.add(add, BorderLayout.CENTER);
+        fields.add(qtyActions, f);
+        form.add(fields, BorderLayout.CENTER);
+
+        JPanel basket = Theme.card(new BorderLayout(0, 13), 18);
+        JPanel basketHead = Theme.panel(new BorderLayout(8, 0), Theme.WHITE, 0);
+        basketHead.add(Theme.label("Panier de la vente", 17, true), BorderLayout.WEST);
+        cartCount.setForeground(Theme.MUTED);
+        basketHead.add(cartCount, BorderLayout.EAST);
+        basket.add(basketHead, BorderLayout.NORTH);
+        Theme.table(cartTable);
+        cartScroll = Theme.scroll(cartTable);
+        cartScroll.setPreferredSize(new Dimension(0, 245));
+        basket.add(cartScroll, BorderLayout.CENTER);
+
+        JPanel basketBottom = Theme.panel(new BorderLayout(0, 12), Theme.WHITE, 0);
+        JPanel totalBar = Theme.panel(new BorderLayout(), Theme.PRIMARY_LIGHT, 13);
+        totalBar.add(Theme.label("Montant de la vente", 12, true), BorderLayout.WEST);
+        totalLabel.setForeground(Theme.PRIMARY);
+        totalBar.add(totalLabel, BorderLayout.EAST);
+        basketBottom.add(totalBar, BorderLayout.NORTH);
+        JPanel actions = Theme.panel(new FlowLayout(FlowLayout.LEFT, 7, 0), Theme.WHITE, 0);
+        JButton remove = Theme.button("Retirer", false);
+        JButton clear = Theme.button("Vider le panier", false);
+        JButton validate = Theme.button("Valider la vente", true);
+        remove.addActionListener(e -> removeSelected());
+        clear.addActionListener(e -> { cart.clear(); renderCart(); });
+        validate.addActionListener(e -> UiErrors.run(this, this::saveSale));
+        actions.add(remove); actions.add(clear); actions.add(validate);
+        basketBottom.add(actions, BorderLayout.SOUTH);
+        basket.add(basketBottom, BorderLayout.SOUTH);
+
+        GridBagConstraints left = new GridBagConstraints();
+        left.gridx = 0; left.gridy = 0; left.weightx = 0.40; left.weighty = 1;
+        left.fill = GridBagConstraints.BOTH; left.anchor = GridBagConstraints.NORTH;
+        left.insets = new Insets(0, 0, 0, 7);
+        columns.add(form, left);
+        GridBagConstraints right = new GridBagConstraints();
+        right.gridx = 1; right.gridy = 0; right.weightx = 0.60; right.weighty = 1;
+        right.fill = GridBagConstraints.BOTH; right.anchor = GridBagConstraints.NORTH;
+        right.insets = new Insets(0, 7, 0, 0);
+        columns.add(basket, right);
+        // Ne pas forcer une taille fixe de fenêtre ; garder un scroll en cas de réduction.
+        JPanel top = Theme.panel(new BorderLayout(), Theme.BG, 0);
+        top.add(columns, BorderLayout.NORTH);
+        page.add(scrollPage(top), BorderLayout.CENTER);
+        responsiveColumns(page, columns, form, basket, 825, .40);
+        return page;
     }
+
+    /** L'historique et le détail côte à côte évitent une grande zone blanche. */
     private JPanel historyTab(){
-        JPanel p=Theme.panel(new BorderLayout(0,12),Theme.BG,15);
-        JButton refresh=Theme.button("Actualiser l'historique",false);refresh.addActionListener(e->UiErrors.run(this,this::reloadHistory));
-        JPanel toolbar=Theme.panel(new FlowLayout(FlowLayout.RIGHT),Theme.BG,0);toolbar.add(refresh);p.add(toolbar,BorderLayout.NORTH);
+        JPanel page = Theme.panel(new BorderLayout(), Theme.BG, 6);
+        JPanel content = Theme.panel(new BorderLayout(0, 13), Theme.BG, 0);
+        JButton refresh = Theme.button("Actualiser l'historique", false);
+        refresh.addActionListener(e -> UiErrors.run(this, this::reloadHistory));
+        JButton invoice = Theme.button("Exporter la facture PDF", true);
+        invoice.addActionListener(e -> exportSelectedInvoice());
+        JPanel toolbar = Theme.card(new BorderLayout(10, 0), 13);
+        JPanel heading = Theme.panel(new GridLayout(0, 1, 0, 4), Theme.WHITE, 0);
+        heading.add(Theme.label("Historique des transactions", 17, true));
+        historyCount.setForeground(Theme.MUTED);
+        heading.add(historyCount);
+        toolbar.add(heading, BorderLayout.WEST);
+        JPanel tools = Theme.panel(new FlowLayout(FlowLayout.RIGHT, 7, 0), Theme.WHITE, 0);
+        tools.add(invoice); tools.add(refresh);
+        toolbar.add(tools, BorderLayout.EAST);
+        content.add(toolbar, BorderLayout.NORTH);
+
         styleTable(historyTable);
         historyTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        historyTable.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting())showDetail();});
-        JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,new JScrollPane(historyTable),new JScrollPane(detail));
-        split.setResizeWeight(0.58);split.setDividerLocation(260);
-        detail.setEditable(false);detail.setFont(Theme.font(13,false));detail.setMargin(new Insets(12,12,12,12));
+        historyTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) showDetail();
+        });
+        detail.setEditable(false);
+        detail.setFont(Theme.font(13, false));
+        detail.setBackground(Theme.WHITE);
+        detail.setForeground(Theme.TEXT);
+        detail.setLineWrap(true);
+        detail.setWrapStyleWord(true);
+        detail.setMargin(new Insets(13, 12, 13, 12));
         detail.setText("Sélectionnez une vente pour voir les détails.");
-        p.add(split,BorderLayout.CENTER);return p;
+
+        JPanel historyCard = Theme.card(new BorderLayout(0, 11), 16);
+        historyCard.add(Theme.label("Ventes enregistrées", 15, true), BorderLayout.NORTH);
+        JScrollPane historyScroll = Theme.scroll(historyTable);
+        historyScroll.setPreferredSize(new Dimension(0, 320));
+        historyCard.add(historyScroll, BorderLayout.CENTER);
+        JPanel detailsCard = Theme.card(new BorderLayout(0, 11), 16);
+        detailsCard.add(Theme.label("Détail de la vente", 15, true), BorderLayout.NORTH);
+        JScrollPane detailScroll = new JScrollPane(detail);
+        detailScroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+        detailScroll.setPreferredSize(new Dimension(0, 320));
+        detailsCard.add(detailScroll, BorderLayout.CENTER);
+        JPanel split = Theme.panel(new GridBagLayout(), Theme.BG, 0);
+        GridBagConstraints l = new GridBagConstraints();
+        l.gridx=0; l.gridy=0; l.fill=GridBagConstraints.BOTH; l.weightx=.66; l.weighty=1;
+        l.insets=new Insets(0,0,0,7);
+        split.add(historyCard,l);
+        GridBagConstraints r = new GridBagConstraints();
+        r.gridx=1; r.gridy=0; r.fill=GridBagConstraints.BOTH; r.weightx=.34; r.weighty=1;
+        r.insets=new Insets(0,7,0,0);
+        split.add(detailsCard,r);
+        content.add(split,BorderLayout.CENTER);
+        JPanel top=Theme.panel(new BorderLayout(),Theme.BG,0);
+        top.add(content,BorderLayout.NORTH);
+        page.add(scrollPage(top),BorderLayout.CENTER);
+        responsiveColumns(page, split, historyCard, detailsCard, 860, .66);
+        return page;
+    }
+
+    /** En dessous du seuil, disposer les cartes verticalement pour éviter le défilement horizontal. */
+    private static void responsiveColumns(JPanel page, JPanel columns, JPanel first,
+            JPanel second, int breakpoint, double leftRatio) {
+        final boolean[] previous = {false};
+        Runnable adjust = () -> {
+            boolean stacked = page.getWidth() > 0 && page.getWidth() < breakpoint;
+            if (previous[0] == stacked) return;
+            previous[0] = stacked;
+            GridBagLayout layout = (GridBagLayout)columns.getLayout();
+            GridBagConstraints l = new GridBagConstraints();
+            l.gridx=0; l.gridy=0; l.weightx=stacked ? 1 : leftRatio;
+            l.weighty=0; l.fill=GridBagConstraints.BOTH;
+            l.insets=stacked ? new Insets(0,0,10,0) : new Insets(0,0,0,7);
+            GridBagConstraints r = new GridBagConstraints();
+            r.gridx=stacked ? 0 : 1; r.gridy=stacked ? 1 : 0;
+            r.weightx=stacked ? 1 : (1-leftRatio); r.weighty=0;
+            r.fill=GridBagConstraints.BOTH;
+            r.insets=stacked ? new Insets(0,0,0,0) : new Insets(0,7,0,0);
+            layout.setConstraints(first,l);
+            layout.setConstraints(second,r);
+            columns.revalidate();columns.repaint();
+        };
+        page.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e){adjust.run();}
+        });
+    }
+
+    private static JScrollPane scrollPage(JPanel panel) {
+        JScrollPane scroll = new JScrollPane(panel,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Theme.BG);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        return scroll;
     }
     private void styleTable(JTable t){
-        t.setRowHeight(36);t.setFont(Theme.font(13,false));t.getTableHeader().setFont(Theme.font(13,true));
-        t.getTableHeader().setBackground(Theme.PRIMARY_LIGHT);t.setGridColor(Theme.LINE);t.setShowVerticalLines(false);
-        t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Theme.table(t);
     }
     private void addToCart(){
         MedicineChoice choice=(MedicineChoice)medicines.getSelectedItem();
@@ -93,6 +245,14 @@ public final class SalePanel extends JPanel implements Refreshable {
         cartModel.setRowCount(0);double sum=0;
         for(Sale.Line l:cart){cartModel.addRow(new Object[]{l.medicineId,l.medicineName,l.quantity,money(l.unitPrice),money(l.total())});sum+=l.total();}
         totalLabel.setText("Total : "+money(sum)+" DH");
+        int units = 0;
+        for (Sale.Line line : cart) units += line.quantity;
+        cartCount.setText(cart.isEmpty() ? "Aucun article" : units + (units == 1 ? " unité" : " unités"));
+        if (cartScroll != null) {
+            int h = Math.min(270, Math.max(145, cartModel.getRowCount() * cartTable.getRowHeight() + 45));
+            cartScroll.setPreferredSize(new Dimension(0, Math.min(300, Math.max(195, h))));
+            cartScroll.revalidate();
+        }
     }
     private void saveSale(){
         ClientChoice client=(ClientChoice)clients.getSelectedItem();
@@ -115,12 +275,43 @@ public final class SalePanel extends JPanel implements Refreshable {
         JOptionPane.showMessageDialog(this,"Vente n°"+sale.id+" enregistrée. Montant : "+money(sale.total)+" DH.\nStock mis à jour dans MySQL.","Succès",JOptionPane.INFORMATION_MESSAGE);
         UiErrors.run(this,this::refresh);
     }
+    /** Exporter uniquement une vente sélectionnée dans l'historique (déjà enregistrée en base). */
+    private void exportSelectedInvoice(){
+        int row=historyTable.getSelectedRow();
+        if(row<0){warn("Sélectionnez une vente dans l'historique.");return;}
+        int id=(Integer)historyModel.getValueAt(historyTable.convertRowIndexToModel(row),0);
+        Sale selected=null;
+        for(Sale s:historyCache)if(s.id==id){selected=s;break;}
+        if(selected==null){warn("Vente introuvable. Actualisez l'historique.");return;}
+        JFileChooser chooser=new JFileChooser();
+        chooser.setDialogTitle("Exporter la facture en PDF");
+        chooser.setFileFilter(new FileNameExtensionFilter("Document PDF (*.pdf)","pdf"));
+        chooser.setSelectedFile(new java.io.File(String.format(Locale.ROOT,"Facture_PharmaCare_%06d.pdf",id)));
+        if(chooser.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION)return;
+        java.io.File file=chooser.getSelectedFile();
+        String name=file.getName();
+        if(!name.toLowerCase(Locale.ROOT).endsWith(".pdf"))file=new java.io.File(file.getParentFile(),name+".pdf");
+        Path target=file.toPath();
+        if(java.nio.file.Files.exists(target) && JOptionPane.showConfirmDialog(this,
+                "Le fichier existe déjà. Le remplacer ?","Confirmation",JOptionPane.YES_NO_OPTION)
+                !=JOptionPane.YES_OPTION)return;
+        try{
+            FacturePdf.export(selected,target);
+            JOptionPane.showMessageDialog(this,"Facture PDF enregistrée :\n"+target.toAbsolutePath(),
+                    "Export réussi",JOptionPane.INFORMATION_MESSAGE);
+        }catch(IOException|SecurityException|IllegalArgumentException ex){
+            JOptionPane.showMessageDialog(this,"Impossible d'exporter la facture : "+ex.getMessage(),
+                    "Erreur d'export",JOptionPane.ERROR_MESSAGE);
+        }
+    }
     private void reloadHistory(){
         List<Sale> data = SaleStore.all();
         historyCache = data;
         historyModel.setRowCount(0);
         for(Sale s:data)historyModel.addRow(new Object[]{s.id,s.date.format(dateFormat),s.clientName,s.lines.size(),money(s.total)});
-        detail.setText("Sélectionnez une vente pour voir les détails.");
+        if (!data.isEmpty()) historyTable.setRowSelectionInterval(0, 0);
+        else detail.setText("Aucune vente enregistrée.");
+        historyCount.setText(data.size() + (data.size()==1 ? " vente enregistrée" : " ventes enregistrées"));
     }
     private void showDetail(){int r=historyTable.getSelectedRow();if(r<0)return;
         int id=(Integer)historyModel.getValueAt(historyTable.convertRowIndexToModel(r),0);
@@ -145,7 +336,9 @@ public final class SalePanel extends JPanel implements Refreshable {
             historyCache = saleData;
             historyModel.setRowCount(0);
             for(Sale s:saleData)historyModel.addRow(new Object[]{s.id,s.date.format(dateFormat),s.clientName,s.lines.size(),money(s.total)});
-            detail.setText("Sélectionnez une vente pour voir les détails.");
+            if (!saleData.isEmpty()) historyTable.setRowSelectionInterval(0, 0);
+            else detail.setText("Aucune vente enregistrée.");
+            historyCount.setText(saleData.size() + (saleData.size()==1 ? " vente enregistrée" : " ventes enregistrées"));
             renderCart();
         }finally{refreshing=false;}
     }

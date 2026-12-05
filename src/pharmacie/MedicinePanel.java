@@ -10,39 +10,50 @@ public class MedicinePanel extends JPanel implements Refreshable {
     private final JTable table=new JTable(model);
     private final JTextField search=Theme.field(22);
     public MedicinePanel(){
-        setLayout(new BorderLayout(0,18));setBackground(Theme.BG);
-        JPanel actions=Theme.panel(new BorderLayout(12,0),Theme.BG,0);
-        JPanel left=Theme.panel(new FlowLayout(FlowLayout.LEFT,8,0),Theme.BG,0);
-        left.add(Theme.label("Rechercher :",13,true));left.add(search);
-        JButton find=Theme.button("Chercher",false);find.addActionListener(e->UiErrors.run(this,this::refresh));left.add(find);actions.add(left,BorderLayout.WEST);
-        JPanel buttons=Theme.panel(new FlowLayout(FlowLayout.RIGHT,7,0),Theme.BG,0);
-        JButton add=Theme.button("+ Ajouter",true),edit=Theme.button("Modifier",false),delete=Theme.button("Supprimer",false);
-        buttons.add(add);buttons.add(edit);buttons.add(delete);actions.add(buttons,BorderLayout.EAST);
-        add(actions,BorderLayout.NORTH);
-        table.setRowHeight(38);table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);table.setFont(Theme.font(13,false));
-        table.getTableHeader().setFont(Theme.font(13,true));table.getTableHeader().setBackground(Theme.PRIMARY_LIGHT);
-        table.setGridColor(Theme.LINE);table.setShowVerticalLines(false);
-        table.setDefaultRenderer(Object.class,new DefaultTableCellRenderer(){
-            @Override public Component getTableCellRendererComponent(JTable t,Object value,boolean selected,boolean focus,int row,int col){
-                super.getTableCellRendererComponent(t,value,selected,focus,row,col);setBorder(BorderFactory.createEmptyBorder(0,8,0,8));
-                setBackground(selected?Theme.PRIMARY_LIGHT:(row%2==0?Theme.WHITE:Theme.BG));
-                setForeground("FAIBLE".equals(t.getValueAt(row,6))?Theme.RED:Theme.TEXT);return this;
-            }
-        });
-        JScrollPane scroll=new JScrollPane(table);scroll.setBorder(BorderFactory.createLineBorder(Theme.LINE));scroll.getViewport().setBackground(Theme.WHITE);
-        add(scroll,BorderLayout.CENTER);
-        add.addActionListener(e->UiErrors.run(this, () -> editMedicine(null)));
-        edit.addActionListener(e->UiErrors.run(this, () -> {Medicine m=selected();if(m!=null)editMedicine(m);}));
-        delete.addActionListener(e->UiErrors.run(this, () -> {
-            Medicine m=selected();
-            if(m!=null && JOptionPane.showConfirmDialog(this,"Supprimer "+m.name+" ?","Confirmation",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
-                if(SaleStore.hasMedicine(m.id)||SupplyStore.hasMedicine(m.id)){
-                    JOptionPane.showMessageDialog(this,"Ce médicament figure dans une vente ou un approvisionnement : suppression refusée.");return;
+        setLayout(new BorderLayout(0, 10));
+        setBackground(Theme.BG);
+        // Une seule barre : recherche à gauche, actions CRUD à droite.
+        JPanel toolbar = Theme.card(new BorderLayout(10, 0), 12);
+        JPanel left = Theme.panel(new FlowLayout(FlowLayout.LEFT, 7, 0), Theme.WHITE, 0);
+        left.add(Theme.label("Rechercher", 12, true));
+        search.setColumns(10);
+        left.add(search);
+        JButton find = Theme.button("Chercher", false);
+        find.addActionListener(e -> UiErrors.run(this, this::refresh));
+        left.add(find);
+        toolbar.add(left, BorderLayout.WEST);
+        JPanel actions = Theme.panel(new FlowLayout(FlowLayout.RIGHT, 6, 0), Theme.WHITE, 0);
+        JButton add = Theme.button("+ Ajouter", true), edit = Theme.button("Modifier", false),
+                delete = Theme.button("Supprimer", false);
+        actions.add(add); actions.add(edit); actions.add(delete);
+        toolbar.add(actions, BorderLayout.EAST);
+        add(toolbar, BorderLayout.NORTH);
+
+        Theme.table(table);
+        table.setDefaultRenderer(Object.class, Theme.statusRenderer(6, 4));
+        JPanel listing = Theme.card(new BorderLayout(0, 10), 14);
+        JPanel heading = Theme.panel(new BorderLayout(), Theme.WHITE, 0);
+        heading.add(Theme.label("Répertoire des médicaments", 17, true), BorderLayout.WEST);
+        listing.add(heading, BorderLayout.NORTH);
+        listing.add(Theme.scroll(table), BorderLayout.CENTER);
+        add(listing, BorderLayout.CENTER);
+
+        add.addActionListener(e -> UiErrors.run(this, () -> editMedicine(null)));
+        edit.addActionListener(e -> UiErrors.run(this, () -> {Medicine m = selected();if(m != null)editMedicine(m);}));
+        delete.addActionListener(e -> UiErrors.run(this, () -> {
+            Medicine m = selected();
+            if(m != null && JOptionPane.showConfirmDialog(this,"Supprimer " + m.name + " ?","Confirmation",
+                    JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                if(SaleStore.hasMedicine(m.id) || SupplyStore.hasMedicine(m.id)) {
+                    JOptionPane.showMessageDialog(this,"Ce médicament figure dans une vente ou un approvisionnement : suppression refusée.");
+                    return;
                 }
-                MedicineStore.delete(m.id);refresh();
+                MedicineStore.delete(m.id);
+                refresh();
             }
         }));
-        search.addActionListener(e->UiErrors.run(this,this::refresh));refresh();
+        search.addActionListener(e -> UiErrors.run(this, this::refresh));
+        refresh();
     }
     private Medicine selected(){int row=table.getSelectedRow();if(row<0){JOptionPane.showMessageDialog(this,"Sélectionnez un médicament.");return null;}
         int id=(Integer)model.getValueAt(table.convertRowIndexToModel(row),0);for(Medicine m:MedicineStore.all())if(m.id==id)return m;return null;
@@ -50,9 +61,9 @@ public class MedicinePanel extends JPanel implements Refreshable {
     private void editMedicine(Medicine existing){
         JTextField name=Theme.field(18),description=Theme.field(18),price=Theme.field(18),quantity=Theme.field(18),threshold=Theme.field(18);
         if(existing!=null){name.setText(existing.name);description.setText(existing.description);price.setText(String.valueOf(existing.price));quantity.setText(String.valueOf(existing.quantity));threshold.setText(String.valueOf(existing.threshold));}
-        JPanel form=new JPanel(new GridLayout(0,2,8,10));
+        JPanel form=Theme.panel(new GridLayout(0,2,10,12),Theme.WHITE,12);
         String[] labels={"Nom","Description","Prix (DH)","Quantité","Seuil minimal"}; JTextField[] fields={name,description,price,quantity,threshold};
-        for(int i=0;i<labels.length;i++){form.add(new JLabel(labels[i]));form.add(fields[i]);}
+        for(int i=0;i<labels.length;i++){form.add(Theme.label(labels[i],12,true));form.add(fields[i]);}
         while(true){int result=JOptionPane.showConfirmDialog(this,form,existing==null?"Ajouter un médicament":"Modifier le médicament",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
             if(result!=JOptionPane.OK_OPTION)return;
             try {String n=name.getText().trim(),c=description.getText().trim();double p=Double.parseDouble(price.getText().trim().replace(',','.'));

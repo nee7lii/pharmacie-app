@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
 where java >nul 2>&1
@@ -25,7 +25,11 @@ if errorlevel 1 (
 )
 if not exist "out" mkdir "out"
 set "SOURCES=%TEMP%\pharmacare_sources_%RANDOM%_%RANDOM%.txt"
-for /r "src" %%F in (*.java) do @echo "%%~fF">>"%SOURCES%"
+for /r "src" %%F in (*.java) do (
+    set "JAVA_FILE=%%~fF"
+    set "JAVA_FILE=!JAVA_FILE:\=/!"
+    >>"%SOURCES%" echo "!JAVA_FILE!"
+)
 if not exist "%SOURCES%" (
   echo ERROR: No Java source files found in src.
   exit /b 1
